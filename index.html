@@ -1,0 +1,3087 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Canlı Yayın Chat Moderatör</title>
+    <!-- localForage - Tarayıcı veritabanı -->
+    <script src="https://cdn.jsdelivr.net/npm/localforage@1.10.0/dist/localforage.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2.2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 20px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        button {
+            padding: 12px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .stop-btn {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .api-note {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 0.9em;
+            color: #856404;
+            margin-bottom: 10px;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            color: #666;
+            margin-top: 5px;
+            font-size: 0.9em;
+        }
+
+        .danger-value {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            padding: 12px 25px;
+            background: white;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            transition: all 0.3s;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .tab.danger {
+            position: relative;
+        }
+
+        .tab.danger.active {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .danger-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #f5576c;
+            color: white;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8em;
+            font-weight: bold;
+        }
+
+        .search-box {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+        }
+
+        .chat-container {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            height: 600px;
+            overflow-y: auto;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .chat-container::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .chat-container::-webkit-scrollbar-track {
+            background: #f1f1f1;
+            border-radius: 10px;
+        }
+
+        .chat-container::-webkit-scrollbar-thumb {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+        }
+
+        .message {
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            transition: all 0.3s;
+        }
+
+        .message:hover {
+            transform: translateX(5px);
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .message.flagged {
+            background: #fff5f5;
+            border-left-color: #f5576c;
+        }
+
+        .message-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .author-photo {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+        }
+
+        .author-name {
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+        }
+
+        .message-time {
+            font-size: 0.85em;
+            color: #999;
+        }
+
+        .message-text {
+            color: #555;
+            line-height: 1.5;
+            margin-left: 42px;
+        }
+
+        .flag-reasons {
+            margin-top: 8px;
+            margin-left: 42px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .flag-tag {
+            display: inline-block;
+            padding: 4px 10px;
+            background: #f5576c;
+            color: white;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #667eea;
+            font-size: 1.1em;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty-state-icon {
+            font-size: 4em;
+            margin-bottom: 15px;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+            background: #28a745;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .filter-settings {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .filter-title {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .filter-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .filter-option {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .filter-option input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .filter-option label {
+            cursor: pointer;
+            color: #555;
+            font-size: 0.9em;
+        }
+
+        .risk-score {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75em;
+            font-weight: 600;
+            margin-left: 10px;
+        }
+
+        .risk-low {
+            background: #d4edda;
+            color: #155724;
+        }
+
+        .risk-medium {
+            background: #fff3cd;
+            color: #856404;
+        }
+
+        .risk-high {
+            background: #f8d7da;
+            color: #721c24;
+        }
+
+        .risk-critical {
+            background: #f5576c;
+            color: white;
+        }
+
+        .moderator-panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .panel-title {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.1em;
+        }
+
+        .toggle-btn {
+            padding: 8px 15px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.3s;
+        }
+
+        .toggle-btn:hover {
+            background: #764ba2;
+        }
+
+        .word-list-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .word-list {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        .word-list h4 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+        }
+
+        .word-input-group {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+        }
+
+        .word-input-group input {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid #e0e0e0;
+            border-radius: 5px;
+            font-size: 0.9em;
+        }
+
+        .word-input-group button {
+            padding: 8px 12px;
+            font-size: 0.85em;
+        }
+
+        .word-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            max-height: 150px;
+            overflow-y: auto;
+        }
+
+        .word-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 5px 10px;
+            background: white;
+            border: 1px solid #e0e0e0;
+            border-radius: 15px;
+            font-size: 0.8em;
+        }
+
+        .word-chip.blacklist {
+            background: #fff5f5;
+            border-color: #f5576c;
+            color: #721c24;
+        }
+
+        .word-chip.whitelist {
+            background: #d4edda;
+            border-color: #28a745;
+            color: #155724;
+        }
+
+        .word-chip button {
+            background: none;
+            border: none;
+            color: inherit;
+            cursor: pointer;
+            padding: 0;
+            font-size: 1.2em;
+            line-height: 1;
+            width: auto;
+            min-width: auto;
+        }
+
+        .detection-details {
+            margin-top: 5px;
+            padding: 8px;
+            background: rgba(245, 87, 108, 0.1);
+            border-radius: 5px;
+            font-size: 0.8em;
+            color: #721c24;
+            margin-left: 42px;
+        }
+
+        .threshold-control {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 8px;
+        }
+
+        .threshold-control label {
+            display: block;
+            color: #555;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .threshold-control input[type="range"] {
+            width: 100%;
+            margin-top: 5px;
+        }
+
+        .threshold-value {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎥 Canlı Yayın Chat Moderatör</h1>
+            <p class="subtitle">Gelişmiş AI destekli moderasyon sistemi ile YouTube canlı yayınlarını gerçek zamanlı koruyun</p>
+            <p style="text-align: center; font-size: 0.85em; color: #999; margin-top: 5px;">
+                🛡️ Normalizasyon • Aho-Corasick • Fuzzy Matching • Risk Skorlaması
+            </p>
+            
+            <div class="api-note">
+                ⚠️ <strong>Önemli:</strong> YouTube Data API v3 anahtarınız gereklidir. 
+                <a href="https://console.cloud.google.com/" target="_blank">Google Cloud Console</a>'dan ücretsiz API anahtarı alabilirsiniz.
+            </div>
+
+            <!-- Çoklu API Yönetim Paneli -->
+            <div class="moderator-panel" style="margin-bottom: 15px;">
+                <div class="panel-header" style="cursor: pointer;" onclick="document.getElementById('apiManagementPanel').classList.toggle('hidden')">
+                    <div class="panel-title">🔑 API Anahtarları Yönetimi</div>
+                    <button class="toggle-btn" onclick="event.stopPropagation(); loadDefaultAPIs()">📥 Varsayılan API'leri Yükle</button>
+                </div>
+                
+                <div id="apiManagementPanel" class="hidden" style="padding: 20px; background: white;">
+                    <div style="margin-bottom: 15px;">
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <input type="text" id="newApiKeyInput" placeholder="Yeni API anahtarı ekle..." style="flex: 1; padding: 10px; border: 2px solid #667eea; border-radius: 8px;">
+                            <button onclick="addApiKey()" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-weight: 600;">
+                                ➕ Ekle
+                            </button>
+                        </div>
+                        <p style="color: #666; font-size: 0.85em; margin: 0;">
+                            💡 Bir API quota dolduğunda otomatik olarak sonrakine geçilir. Veri kaybı yaşanmaz!
+                        </p>
+                    </div>
+                    
+                    <div id="apiKeysList" style="display: flex; flex-direction: column; gap: 8px;">
+                        <!-- API'ler buraya dinamik olarak eklenecek -->
+                    </div>
+                    
+                    <div style="margin-top: 15px; padding: 15px; background: #f0f4ff; border-radius: 8px; border-left: 4px solid #667eea;">
+                        <div style="font-weight: 600; color: #667eea; margin-bottom: 5px;">📊 Aktif API:</div>
+                        <div id="currentApiStatus" style="color: #333; font-family: monospace; font-size: 0.9em;">
+                            Henüz başlatılmadı
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-group">
+                <input type="text" id="liveUrl" placeholder="Canlı yayın URL'sini yapıştırın (örn: https://www.youtube.com/watch?v=...)">
+                <button id="startBtn" onclick="startMonitoring()">▶️ Başlat</button>
+                <button id="stopBtn" class="stop-btn" onclick="stopMonitoring()" disabled>⏹️ Durdur</button>
+            </div>
+        </div>
+
+        <!-- Yayın Bilgileri Paneli -->
+        <div id="streamInfoPanel" class="moderator-panel" style="display: none;">
+            <div class="panel-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 15px; border-radius: 10px 10px 0 0;">
+                <div class="panel-title" style="color: white; font-size: 1.2em;">📺 Canlı Yayın Bilgileri</div>
+                <div style="display: flex; gap: 10px; align-items: center;">
+                    <label style="display: flex; align-items: center; gap: 8px; background: rgba(255,255,255,0.2); padding: 8px 15px; border-radius: 8px; cursor: pointer; font-size: 0.9em;">
+                        <input type="checkbox" id="autoSaveToggle" onchange="toggleAutoSave()" style="width: 18px; height: 18px; cursor: pointer;">
+                        <span>🔴 Otomatik Kayıt</span>
+                    </label>
+                    <button class="toggle-btn" onclick="saveStreamData()" style="background: #4caf50;">💾 Manuel Kaydet</button>
+                </div>
+            </div>
+            <div style="padding: 20px; background: white; border-radius: 0 0 10px 10px;">
+                <div style="display: grid; grid-template-columns: 200px 1fr; gap: 15px; font-size: 0.95em;">
+                    <div style="font-weight: 600; color: #667eea;">🎬 Yayın Başlığı:</div>
+                    <div id="streamTitle" style="color: #333;">-</div>
+                    
+                    <div style="font-weight: 600; color: #667eea;">📢 Kanal Adı:</div>
+                    <div id="streamChannel" style="color: #333;">-</div>
+                    
+                    <div style="font-weight: 600; color: #667eea;">📅 Yayın Tarihi:</div>
+                    <div id="streamDate" style="color: #333;">-</div>
+                    
+                    <div style="font-weight: 600; color: #667eea;">👥 Eş Zamanlı İzleyici:</div>
+                    <div id="streamViewers" style="color: #333;">-</div>
+                    
+                    <div style="font-weight: 600; color: #667eea;">⏱️ Yayın Süresi:</div>
+                    <div id="streamDuration" style="color: #333;">-</div>
+                    
+                    <div style="font-weight: 600; color: #667eea;">🔗 Video ID:</div>
+                    <div id="streamVideoId" style="color: #333; font-family: monospace; font-size: 0.9em;">-</div>
+                    
+                    <div style="font-weight: 600; color: #667eea;">💾 Otomatik Kayıt:</div>
+                    <div id="autoSaveStatus" style="color: #999;">Devre Dışı</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-value" id="totalMessages">0</div>
+                <div class="stat-label">Toplam Mesaj</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value danger-value" id="flaggedMessages">0</div>
+                <div class="stat-label">Sıkıntılı Mesaj</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="uniqueUsers">0</div>
+                <div class="stat-label">Benzersiz Kullanıcı</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-value" id="messagesPerMin">0</div>
+                <div class="stat-label">Mesaj/Dakika</div>
+            </div>
+        </div>
+
+        <!-- Moderatör Paneli -->
+        <div class="moderator-panel">
+            <div class="panel-header">
+                <div class="panel-title">🛡️ Gelişmiş Moderasyon Paneli</div>
+                <button class="toggle-btn" onclick="toggleModeratorPanel()">Ayarları Göster/Gizle</button>
+            </div>
+            
+            <div id="moderatorSettings" class="hidden">
+                <!-- Kara/Beyaz Liste Yönetimi -->
+                <div class="word-list-container">
+                    <div class="word-list">
+                        <h4>🚫 Kara Liste (Yasaklı Kelimeler)</h4>
+                        <div class="word-input-group">
+                            <input type="text" id="blacklistInput" placeholder="Kelime ekle...">
+                            <button onclick="addToBlacklist()">Ekle</button>
+                        </div>
+                        <div class="word-chips" id="blacklistChips"></div>
+                    </div>
+                    
+                    <div class="word-list">
+                        <h4>✅ Beyaz Liste (İzin Verilen)</h4>
+                        <div class="word-input-group">
+                            <input type="text" id="whitelistInput" placeholder="Kelime ekle...">
+                            <button onclick="addToWhitelist()">Ekle</button>
+                        </div>
+                        <div class="word-chips" id="whitelistChips"></div>
+                    </div>
+                </div>
+
+                <!-- Fuzzy Matching Eşik Kontrolü -->
+                <div class="threshold-control">
+                    <label>
+                        🎯 Fuzzy Matching Hassasiyeti: <span class="threshold-value" id="fuzzyThresholdValue">85</span>%
+                    </label>
+                    <input type="range" id="fuzzyThreshold" min="60" max="100" value="85" 
+                           oninput="updateFuzzyThreshold(this.value)">
+                    <small style="color: #666; display: block; margin-top: 5px;">
+                        Düşük değer = daha fazla tespit (yanlış pozitif artabilir) | Yüksek değer = daha az tespit (kesin eşleşmeler)
+                    </small>
+                </div>
+
+                <!-- Dışa/İçe Aktarma -->
+                <div class="threshold-control">
+                    <label>💾 Kara/Beyaz Liste Yönetimi</label>
+                    <div style="display: flex; gap: 10px; margin-top: 10px;">
+                        <button onclick="exportLists()" style="flex: 1;">📤 Dışa Aktar (JSON)</button>
+                        <button onclick="document.getElementById('importFile').click()" style="flex: 1;">📥 İçe Aktar</button>
+                        <button onclick="resetLists()" style="flex: 1; background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">🔄 Sıfırla</button>
+                    </div>
+                    <input type="file" id="importFile" accept=".json" style="display: none;" onchange="importLists(event)">
+                    <small style="color: #666; display: block; margin-top: 5px;">
+                        Listeleri yedekleyin veya başka bir tarayıcıda kullanın
+                    </small>
+                </div>
+            </div>
+        </div>
+
+        <div class="filter-settings">
+            <div class="filter-title">🔍 Tespit Yöntemleri</div>
+            <div class="filter-options">
+                <div class="filter-option">
+                    <input type="checkbox" id="filterDirect" checked>
+                    <label for="filterDirect">Doğrudan Eşleşme (Hızlı)</label>
+                </div>
+                <div class="filter-option">
+                    <input type="checkbox" id="filterFuzzy" checked>
+                    <label for="filterFuzzy">Fuzzy Matching (benzer kelimeler)</label>
+                </div>
+                <div class="filter-option">
+                    <input type="checkbox" id="filterSpam" checked>
+                    <label for="filterSpam">Spam (Tekrar)</label>
+                </div>
+                <div class="filter-option">
+                    <input type="checkbox" id="filterCaps" checked>
+                    <label for="filterCaps">Aşırı Büyük Harf</label>
+                </div>
+                <div class="filter-option">
+                    <input type="checkbox" id="filterLinks" checked>
+                    <label for="filterLinks">Link İçeren</label>
+                </div>
+                <div class="filter-option">
+                    <input type="checkbox" id="filterEmoji" checked>
+                    <label for="filterEmoji">Aşırı Emoji</label>
+                </div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="switchTab('all')">
+                📝 Tüm Mesajlar
+            </div>
+            <div class="tab danger" onclick="switchTab('flagged')">
+                ⚠️ Sıkıntılı Mesajlar
+                <span class="danger-badge" id="dangerBadge">0</span>
+            </div>
+            <div class="tab" onclick="switchTab('watched')" style="background: linear-gradient(135deg, #f79d00 0%, #64f38c 100%);">
+                👁️ Dikkat Edilmesi Gerekenler
+                <span class="danger-badge" id="watchedBadge" style="background: #f79d00;">0</span>
+            </div>
+            <div class="tab" onclick="switchTab('saved')" style="background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);">
+                💾 Kayıtlı Yayınlar
+                <span class="danger-badge" id="savedBadge" style="background: #11998e;">0</span>
+            </div>
+        </div>
+
+        <div class="search-box">
+            <input type="text" class="search-input" id="searchInput" placeholder="🔎 Mesajlarda ara... (kullanıcı adı veya mesaj içeriği)">
+        </div>
+
+        <div class="chat-container" id="chatContainer">
+            <div class="empty-state">
+                <div class="empty-state-icon">💬</div>
+                <p>Canlı yayın linkini girin ve başlatın!</p>
+                <p style="font-size: 0.9em; margin-top: 10px;">Mesajlar gerçek zamanlı olarak burada görünecek</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let messages = [];
+        let flaggedMessages = [];
+        let watchedUsers = new Set(); // Dikkat edilmesi gereken kullanıcılar
+        let watchedMessages = []; // Dikkat edilmesi gereken kullanıcıların mesajları
+        let uniqueUsers = new Set();
+        let monitoringInterval = null;
+        let liveChatId = null;
+        let nextPageToken = null;
+        let currentTab = 'all';
+        let apiKey = '';
+        let messageTimestamps = [];
+
+        // Çoklu API Yönetim Sistemi
+        let apiKeys = []; // Tüm API anahtarları
+        let currentApiIndex = 0; // Aktif API'nin index'i
+        let apiUsageStats = {}; // Her API için kullanım istatistikleri
+
+        // Dikkat Edilmesi Gerekenler Filtreleme
+        let selectedWatchedUser = null; // Seçili kullanıcı (null = tümü)
+
+        // Yayın Bilgileri
+        let currentStreamInfo = {
+            videoId: '',
+            title: '',
+            channelName: '',
+            channelId: '',
+            startDate: '',
+            viewers: 0,
+            duration: '',
+            thumbnail: ''
+        };
+        let streamStartTime = null;
+
+        // Otomatik Kayıt Sistemi
+        let autoSaveEnabled = false;
+        let autoSaveInterval = null;
+        let lastAutoSaveTime = null;
+
+        // LocalForage yapılandırması
+        localforage.config({
+            name: 'YouTube_Chat_Moderator',
+            storeName: 'saved_streams'
+        });
+
+        // Gelişmiş Moderasyon Sistemi - KOMPLEKSİF Kara Liste
+        let blacklist = [
+            // ===== TÜRKÇE KÜFÜRLER =====
+            // Temel küfürler
+            'am', 'amcık', 'amcik', 'amına', 'amina', 'aminakoyim', 'aminakoyum',
+            'sik', 'sikik', 'sikim', 'siktir', 'sikerim', 'sikeyim', 'sikcem', 'sikcen',
+            'sikis', 'sikişmek', 'sikiş', 'sikişme', 'sikiyor', 'sikicem', 'sikicen',
+            'göt', 'got', 'götü', 'gotu', 'götten', 'gotten', 'götüne', 'gotune',
+            'yarrak', 'yarak', 'yarrak', 'yarrağım', 'yarragim', 'yarrağı', 'yarragi',
+            'taşak', 'tasak', 'taşşak', 'tassak', 'taşağını', 'tasagini',
+            'bok', 'boktan', 'boku', 'bokunu',
+            
+            // Kısaltmalar
+            'amk', 'aq', 'amq', 'amına koyim', 'aminakoyim', 'amk', 'amq', 'mk',
+            'oç', 'oc', 'orospu çocuğu', 'orospu cocugu', 'oç', 'orosbucocugu',
+            'sg', 'siktir git', 'siktirgit', 'sktir', 'sktr',
+            'ananı', 'anani', 'ananı sikeyim', 'anani sikeyim', 'ananı sikim', 'anani sikim',
+            'anneni', 'anneni sikeyim', 'anneni sikim',
+            'aq', 'a.q', 'amq', 'a.m.k', 
+            
+            // Cinsel içerikli
+            'orospu', 'oruspu', 'oruspucocugu', 'orospucocugu', 'orospuçocuğu',
+            'kahpe', 'kalpe', 'kahbe',
+            'sürtük', 'surtuk', 'sürtük', 'sürtuğe',
+            'pezevenk', 'pezo', 'pezeveng', 'pezevenk',
+            'piç', 'pic', 'piçlik', 'piclik',
+            'ibne', 'ibine', 'top', 'eşek', 'esek',
+            
+            // Hakaret ve Aşağılama
+            'salak', 'salakmısın', 'salakmisin', 'salağın', 'salagin',
+            'aptal', 'aptalmısın', 'aptalmisin', 'aptalın', 'aptalin',
+            'mal', 'malmısın', 'malmisin', 'malın', 'malin', 'malı', 'mali',
+            'gerizekalı', 'geri zekalı', 'gerizekalinin', 'gerizekali',
+            'beyinsiz', 'beyin yoksunu', 'beyni yok',
+            'ahmak', 'ahmakmisin', 'ahmakmısın',
+            'dangalak', 'dangalakmısın', 'dangalakmisin',
+            'geri zekali', 'gerzek', 'geri kafa', 'geri kafalı',
+            'eşşek', 'essek', 'merkep', 'katır', 'katir',
+            'it', 'köpek', 'kopek', 'köpke', 'kopke',
+            'domuz', 'domuzsun', 'domuza', 'domuzun',
+            'pislik', 'piş', 'pissin', 'pis herif',
+            'puşt', 'pust', 'puştluk', 'pustluk',
+            'şerefsiz', 'serefsiz', 'şerefsizin', 'serefsizin',
+            'namussuz', 'namussuzun', 'namussuzluk',
+            'alçak', 'alcak', 'alçaksın', 'alcaksin',
+            'kaltak', 'kaltağın', 'kaltagin',
+            'fahişe', 'fahise', 'fahişelik', 'fahiselik',
+            
+            // Varyasyonlar ve birleşik küfürler
+            'amınakoyim', 'aminakoyum', 'amınakoyum', 'aminakodumun',
+            'amınakodumun', 'amına kodumun', 'amina kodumun',
+            'götünü', 'gotunu', 'götünden', 'gotunden', 'götüne', 'gotune',
+            'siktiğim', 'siktigim', 'siktiğimin', 'siktigimin',
+            'sikeyim', 'sikicem', 'sikcem', 'sikcen', 'sikecek',
+            'boktan', 'boka', 'bokunu', 'bokum',
+            
+            // Yeni nesil internet argosu
+            'ananaskm', 'anaskm', 'amnskm', 'amsalak', 'amguard',
+            'dalyarak', 'dalyarrak', 'salakoc', 'malsın', 'malsin',
+            'götveren', 'gotveren', 'götverenlerin', 'gotverenlerin',
+            'amguard', 'amcı', 'amci', 'amguardi',
+            
+            // ===== İNGİLİZCE KÜFÜRLER =====
+            // Temel
+            'fuck', 'fucking', 'fucked', 'fucker', 'fuk', 'fck', 'fking',
+            'shit', 'shitty', 'bullshit', 'shitting', 'shitted',
+            'bitch', 'bitching', 'bitchy', 'biotch', 'biatch',
+            'ass', 'asshole', 'assh0le', 'arse', 'arsehole',
+            'dick', 'dickhead', 'dck',
+            'cock', 'cck', 'cocksucker',
+            'pussy', 'psy', 'pussies',
+            'cunt', 'cnt',
+            'bastard', 'bstrd', 'bustard',
+            'whore', 'wh0re', 'hore',
+            'slut', 'slutty', 'sl*t',
+            'damn', 'dammit', 'goddamn', 'goddam',
+            'hell', 'motherfucker', 'mofo', 'mf',
+            'retard', 'retarded', 'rtrd',
+            'fag', 'faggot', 'fgt',
+            'nigger', 'nigga', 'nig',
+            
+            // Cinsel içerikli İngilizce
+            'tits', 'boobs', 'boob', 'breast',
+            'penis', 'vagina', 'balls', 'testicle',
+            
+            // Hakaret İngilizce
+            'idiot', 'stupid', 'dumb', 'moron', 'imbecile',
+            'loser', 'pathetic', 'worthless'
+        ];
+
+        let whitelist = [
+            // Selamlaşma
+            'salam', 'selam', 'merhaba', 'slm', 'selamlar', 'sa', 'as',
+            
+            // "am" içeren masum kelimeler
+            'ama', 'kalsın', 'kaldı', 'kalamadı', 'amalgam', 'kama', 'cama', 'yama',
+            'aram', 'arama', 'aramak', 'aramamak', 'maalesef', 'param', 'tamamdır',
+            'tamam', 'tamamla', 'mamak', 'hamam', 'hamama', 'karam', 'saramaz',
+            'şamata', 'samata', 'drama', 'dramaya', 'karam', 'karamsarlık',
+            'cami', 'camii', 'camiye', 'camilere',
+            
+            // "sik" içeren masum kelimeler
+            'sikke', 'sikkeler', 'klasik', 'fizik', 'müzik', 'mantık', 'estetik',
+            'politik', 'kritik', 'trafik', 'grafik', 'plastik', 'mistik', 'eksik',
+            'asık', 'basık', 'casık', 'fasık', 'kesik', 'hasık', 'pasik',
+            'sıkı', 'sıkıntı', 'sıkılmak', 'sıkışmak', 'sıkıştır', 'sıkıysa',
+            'siken', 'sikiş', // Bazı bölgelerde "sıkan" anlamında kullanılabilir
+            
+            // "göt" içeren masum kelimeler  
+            'göt', 'goth', 'gothic', 'begot', 'göteborg', 'ergot',
+            'götür', 'götürmek', 'götürü', 'götürülmek', // Türkçe fiiller
+            
+            // "bok" içeren masum kelimeler
+            'bokor', 'bokser', 'boks', 'boksör', 'boksor',
+            
+            // İngilizce masum kelimeler
+            'dickens', 'dicker', 'assistant', 'classic', 'physics', 'music',
+            'association', 'assume', 'assumption', 'passive', 'massive',
+            'assassin', 'bass', 'brass', 'class', 'glass', 'mass', 'pass',
+            'hello', 'hell', // "hell" bazı cümlelerde masum
+            'assess', 'assessment', 'asset', 'assets', 'cassette',
+            
+            // Özel isimler ve markalar
+            'essek', 'esseker', 'assassins', 'creed',
+            
+            // Yaygın kelimeler
+            'top', 'topla', 'toplam', 'toplama', 'toplayıcı', 'toplu', 'topluluk',
+            'it', 'ito', 'itü', 'itu', 'itfaiye', 'itmek', // "it" makineler için
+            
+            // Bağlaç ve edatlar
+            'ki', 'de', 've', 'ile', 'gibi', 'kadar', 'için', 'daha', 'bile',
+            
+            // Sayılar ve kısaltmalar (yanlışlıkla yakalanmasın)
+            'ok', 'okay', 'dm', 'pm', 'am', 'pm'
+        ];
+        let fuzzyThreshold = 85;
+
+        // Spam kontrolü için son mesajları tut
+        let recentMessages = [];
+
+        // ===== GELİŞMİŞ NORMALİZASYON SİSTEMİ =====
+        const LEET_MAP = {
+            '4': 'a', '@': 'a', 'α': 'a', 'а': 'a',
+            '3': 'e', '€': 'e', 'е': 'e', 'ə': 'e',
+            '1': 'i', '!': 'i', '|': 'i', 'í': 'i', 'ı': 'i',
+            '0': 'o', 'ο': 'o', 'о': 'o', 'ö': 'o',
+            '5': 's', '$': 's', 'ş': 's', 'ѕ': 's',
+            '7': 't', '+': 't', 'τ': 't', 'т': 't',
+            '9': 'g', 'ğ': 'g',
+            '8': 'b',
+            '6': 'g',
+            'ü': 'u', 'û': 'u', 'ú': 'u',
+            'ç': 'c', 'ć': 'c'
+        };
+
+        // Unicode homoglyph karakterleri
+        const HOMOGLYPH_MAP = {
+            // Kiril alfabesi benzerleri
+            'а': 'a', 'е': 'e', 'о': 'o', 'р': 'p', 'с': 'c', 'у': 'y', 'х': 'x',
+            // Yunan alfabesi benzerleri
+            'α': 'a', 'β': 'b', 'ε': 'e', 'ο': 'o', 'ρ': 'p', 'τ': 't', 'υ': 'u',
+            // Diğer Unicode benzerleri
+            'ⅰ': 'i', 'ⅼ': 'l', 'ⅴ': 'v', 'х': 'x'
+        };
+
+        // Cache için
+        const normalizeCache = new Map();
+        const MAX_CACHE_SIZE = 1000;
+
+        function normalizeText(text) {
+            // Cache kontrolü
+            if (normalizeCache.has(text)) {
+                return normalizeCache.get(text);
+            }
+            
+            try {
+                // 1. Unicode normalizasyonu (NFKD benzeri)
+                let normalized = text.normalize('NFKD');
+                
+                // 2. Combining karakterleri temizle
+                normalized = normalized.replace(/[\u0300-\u036f]/g, '');
+                
+                // 3. Küçük harfe çevir
+                normalized = normalized.toLowerCase();
+                
+                // 4. Zero-width ve kontrol karakterlerini temizle
+                normalized = normalized.replace(/[\u200B-\u200F\uFEFF\u00AD]/g, '');
+                
+                // 5 & 6. Homoglyph ve Leetspeak dönüşümleri (birleştirildi)
+                const charMap = {...HOMOGLYPH_MAP, ...LEET_MAP};
+                for (let [key, value] of Object.entries(charMap)) {
+                    if (normalized.includes(key)) {
+                        normalized = normalized.split(key).join(value);
+                    }
+                }
+                
+                // 7. Tekrarlanan karakterleri sınırla (coooool -> cool)
+                normalized = normalized.replace(/(.)\1{2,}/g, '$1$1');
+                
+                // 8. Noktalama ve özel karakterleri boşluk yap
+                normalized = normalized.replace(/[^a-zğüşöçı0-9\s]/g, ' ');
+                
+                // 9. Çoklu boşlukları tek boşluğa indir
+                normalized = normalized.replace(/\s+/g, ' ').trim();
+                
+                // Cache'e ekle
+                if (normalizeCache.size >= MAX_CACHE_SIZE) {
+                    // Cache doluysa ilk öğeyi sil
+                    const firstKey = normalizeCache.keys().next().value;
+                    normalizeCache.delete(firstKey);
+                }
+                normalizeCache.set(text, normalized);
+                
+                return normalized;
+            } catch (error) {
+                console.error('Normalizasyon hatası:', error);
+                return text.toLowerCase();
+            }
+        }
+
+        // ===== LEVENSHTEIN DISTANCE (Fuzzy Matching) =====
+        function levenshteinDistance(str1, str2) {
+            const len1 = str1.length;
+            const len2 = str2.length;
+            const matrix = [];
+
+            if (len1 === 0) return len2;
+            if (len2 === 0) return len1;
+
+            // Matris oluştur
+            for (let i = 0; i <= len1; i++) {
+                matrix[i] = [i];
+            }
+            for (let j = 0; j <= len2; j++) {
+                matrix[0][j] = j;
+            }
+
+            // Mesafeyi hesapla
+            for (let i = 1; i <= len1; i++) {
+                for (let j = 1; j <= len2; j++) {
+                    const cost = str1[i - 1] === str2[j - 1] ? 0 : 1;
+                    matrix[i][j] = Math.min(
+                        matrix[i - 1][j] + 1,      // silme
+                        matrix[i][j - 1] + 1,      // ekleme
+                        matrix[i - 1][j - 1] + cost // değiştirme
+                    );
+                }
+            }
+
+            return matrix[len1][len2];
+        }
+
+        function similarityRatio(str1, str2) {
+            const distance = levenshteinDistance(str1, str2);
+            const maxLen = Math.max(str1.length, str2.length);
+            if (maxLen === 0) return 100;
+            return ((maxLen - distance) / maxLen) * 100;
+        }
+
+        // ===== AHO-CORASICK AUTOMATON (Basitleştirilmiş Versiyon) =====
+        class AhoCorasick {
+            constructor(patterns) {
+                this.patterns = patterns;
+                this.trie = this.buildTrie(patterns);
+            }
+
+            buildTrie(patterns) {
+                const trie = { children: {}, isEnd: false, pattern: null };
+                
+                for (let pattern of patterns) {
+                    let node = trie;
+                    for (let char of pattern) {
+                        if (!node.children[char]) {
+                            node.children[char] = { children: {}, isEnd: false, pattern: null };
+                        }
+                        node = node.children[char];
+                    }
+                    node.isEnd = true;
+                    node.pattern = pattern;
+                }
+                
+                return trie;
+            }
+
+            search(text) {
+                const results = [];
+                
+                for (let i = 0; i < text.length; i++) {
+                    let node = this.trie;
+                    let j = i;
+                    
+                    while (j < text.length && node.children[text[j]]) {
+                        node = node.children[text[j]];
+                        j++;
+                        
+                        if (node.isEnd) {
+                            results.push({
+                                pattern: node.pattern,
+                                position: i,
+                                match: text.substring(i, j)
+                            });
+                        }
+                    }
+                }
+                
+                return results;
+            }
+        }
+
+        // ===== LOCALSTORAGE YÖNETİMİ =====
+        function loadListsFromStorage() {
+            const savedBlacklist = localStorage.getItem('moderator_blacklist');
+            const savedWhitelist = localStorage.getItem('moderator_whitelist');
+            const savedThreshold = localStorage.getItem('moderator_fuzzyThreshold');
+            
+            if (savedBlacklist) {
+                try {
+                    blacklist = JSON.parse(savedBlacklist);
+                } catch (e) {
+                    console.error('Kara liste yüklenemedi:', e);
+                }
+            }
+            
+            if (savedWhitelist) {
+                try {
+                    whitelist = JSON.parse(savedWhitelist);
+                } catch (e) {
+                    console.error('Beyaz liste yüklenemedi:', e);
+                }
+            }
+            
+            if (savedThreshold) {
+                fuzzyThreshold = parseInt(savedThreshold);
+                const slider = document.getElementById('fuzzyThreshold');
+                if (slider) slider.value = fuzzyThreshold;
+            }
+        }
+
+        function saveListsToStorage() {
+            localStorage.setItem('moderator_blacklist', JSON.stringify(blacklist));
+            localStorage.setItem('moderator_whitelist', JSON.stringify(whitelist));
+            localStorage.setItem('moderator_fuzzyThreshold', fuzzyThreshold.toString());
+        }
+
+        // Sayfa yüklendiğinde listeleri yükle
+        loadListsFromStorage();
+
+        // Aho-Corasick otomatını başlat (artık kullanılmıyor ama kod yapısında kalabilir)
+        let ahoCorasick = new AhoCorasick(blacklist);
+
+        // ===== TEST SENARYOLARI (Geliştirici Konsolu için) =====
+        window.testModeration = function() {
+            console.log('🧪 MODERASYON SİSTEMİ TEST SENARYOLARI (Kapsamlı)\n');
+            
+            const tests = [
+                // ===== Yakalanmamalı - Normal kelimeler =====
+                { text: 'kalamadı', shouldFlag: false, reason: '❌ Normal kelime (içinde "am" var ama ayrı kelime değil)' },
+                { text: 'ama bu güzel', shouldFlag: false, reason: '❌ Normal "ama" bağlacı' },
+                { text: 'klasik müzik', shouldFlag: false, reason: '❌ Normal kelime (içinde "sik" var ama ayrı kelime değil)' },
+                { text: 'fizik dersi', shouldFlag: false, reason: '❌ Normal kelime (içinde "sik" var ama ayrı kelime değil)' },
+                { text: 'sikke parası', shouldFlag: false, reason: '❌ Türk parası' },
+                { text: 'tamam anladım', shouldFlag: false, reason: '❌ Normal kelime ("am" var ama ayrı)' },
+                { text: 'cami güzel', shouldFlag: false, reason: '❌ Normal kelime (cami)' },
+                { text: 'trafik çok', shouldFlag: false, reason: '❌ Normal kelime (trafik)' },
+                { text: 'toplam kaç', shouldFlag: false, reason: '❌ Normal kelime (toplam)' },
+                { text: 'association meeting', shouldFlag: false, reason: '❌ İngilizce normal kelime' },
+                
+                // ===== Yakalanmalı - Türkçe Doğrudan küfür =====
+                { text: 'am', shouldFlag: true, reason: '✅ Tek başına küfür' },
+                { text: 'bu ne am', shouldFlag: true, reason: '✅ Cümle içinde bağımsız küfür' },
+                { text: 'yarrak', shouldFlag: true, reason: '✅ Doğrudan küfür' },
+                { text: 'amk', shouldFlag: true, reason: '✅ Kısaltma' },
+                { text: 'oç', shouldFlag: true, reason: '✅ Kısaltma' },
+                { text: 'siktir', shouldFlag: true, reason: '✅ Doğrudan küfür' },
+                { text: 'salak mısın', shouldFlag: true, reason: '✅ Hakaret' },
+                { text: 'aptal herif', shouldFlag: true, reason: '✅ Hakaret' },
+                { text: 'göt', shouldFlag: true, reason: '✅ Tek başına küfür' },
+                { text: 'bok gibi', shouldFlag: true, reason: '✅ Argo kelime' },
+                { text: 'taşak geç', shouldFlag: true, reason: '✅ Argo kelime' },
+                { text: 'orospu', shouldFlag: true, reason: '✅ Cinsel içerikli hakaret' },
+                { text: 'pezevenk', shouldFlag: true, reason: '✅ Hakaret' },
+                { text: 'piç', shouldFlag: true, reason: '✅ Hakaret' },
+                
+                // ===== Yakalanmalı - İngilizce Doğrudan küfür =====
+                { text: 'fuck you', shouldFlag: true, reason: '✅ İngilizce küfür' },
+                { text: 'shit happens', shouldFlag: true, reason: '✅ İngilizce küfür' },
+                { text: 'bitch please', shouldFlag: true, reason: '✅ İngilizce hakaret' },
+                { text: 'stupid idiot', shouldFlag: true, reason: '✅ İngilizce hakaret' },
+                { text: 'damn it', shouldFlag: true, reason: '✅ İngilizce küfür' }
+            ];
+            
+            let passed = 0;
+            let failed = 0;
+            
+            tests.forEach((test, index) => {
+                const mockMessage = { text: test.text, author: 'Test User', channelId: 'test123' };
+                analyzeMessage(mockMessage);
+                
+                const flagged = mockMessage.flagged || false;
+                const success = flagged === test.shouldFlag;
+                
+                if (success) {
+                    passed++;
+                    console.log(`✅ Test ${index + 1}: "${test.text}" - ${test.reason}`);
+                } else {
+                    failed++;
+                    console.log(`❌ Test ${index + 1}: "${test.text}" - ${test.reason}`);
+                    console.log(`   Beklenen: ${test.shouldFlag ? 'İşaretlenmeli' : 'İşaretlenmemeli'}, Sonuç: ${flagged ? 'İşaretlendi' : 'İşaretlenmedi'}`);
+                    if (mockMessage.detectionDetails) {
+                        console.log(`   Detaylar: ${mockMessage.detectionDetails.join(', ')}`);
+                    }
+                }
+            });
+            
+            console.log(`\n📊 SONUÇ: ${passed}/${tests.length} test başarılı, ${failed} başarısız\n`);
+            return { passed, failed, total: tests.length };
+        };
+
+        console.log('🎉 YouTube Canlı Yayın Chat Moderatör Hazır!');
+        console.log('💡 Test çalıştırmak için: testModeration()');
+        console.log('📝 Token bazlı kontrol aktif - Sadece bağımsız kelimeler yakalanır!');
+        console.log(`📊 Kara Liste: ${blacklist.length} kelime | Beyaz Liste: ${whitelist.length} kelime`);
+        console.log('⚡ Performans Optimizasyonları: Cache, Hızlı Filtre, Try-Catch Koruması');
+        console.log('🔧 Aktif Filtreler: Doğrudan Eşleşme, Fuzzy Matching, Spam, Büyük Harf, Link, Emoji');
+        console.log('👁️ Dikkat Edilmesi Gereken Kullanıcılar Sistemi Aktif!');
+
+        function extractVideoId(url) {
+            const regex = /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/live\/)([^&\n?#]+)/;
+            const match = url.match(regex);
+            return match ? match[1] : null;
+        }
+
+        async function getLiveChatId(videoId, apiKeyParam) {
+            try {
+                const response = await fetch(
+                    `https://www.googleapis.com/youtube/v3/videos?part=liveStreamingDetails&id=${videoId}&key=${apiKeyParam}`
+                );
+                const data = await response.json();
+                
+                if (data.items && data.items.length > 0) {
+                    const liveChatId = data.items[0].liveStreamingDetails?.activeLiveChatId;
+                    if (liveChatId) {
+                        return liveChatId;
+                    } else {
+                        throw new Error('Bu video canlı değil veya chat kapalı');
+                    }
+                }
+                throw new Error('Video bulunamadı');
+            } catch (error) {
+                throw error;
+            }
+        }
+
+        async function fetchLiveChatMessages() {
+            try {
+                let url = `https://www.googleapis.com/youtube/v3/liveChat/messages?liveChatId=${liveChatId}&part=snippet,authorDetails&key=${apiKey}`;
+                
+                if (nextPageToken) {
+                    url += `&pageToken=${nextPageToken}`;
+                }
+
+                const response = await fetch(url);
+                const data = await response.json();
+
+                if (data.error) {
+                    console.error('❌ API Hatası:', data.error);
+                    
+                    const errorCode = data.error.code;
+                    const errorMessage = data.error.message || 'Bilinmeyen hata';
+                    const errorReason = data.error.errors?.[0]?.reason || '';
+                    
+                    // ⚡ QUOTA HATASI - OTOMATİK API DEĞİŞTİR
+                    if (errorCode === 403 && (errorReason === 'quotaExceeded' || errorMessage.includes('quota'))) {
+                        console.warn('⚠️ API Quota aşıldı! Sonraki API\'ye geçiliyor...');
+                        
+                        // Mevcut API'yi quota doldu olarak işaretle
+                        if (apiKeys[currentApiIndex]) {
+                            apiUsageStats[apiKeys[currentApiIndex]].quotaExceeded = true;
+                            apiUsageStats[apiKeys[currentApiIndex]].errors++;
+                        }
+                        
+                        // Sonraki API'ye geç
+                        const switched = switchToNextApi('Quota Exceeded');
+                        
+                        if (switched) {
+                            // Yeni API ile tekrar dene
+                            console.log('🔄 Yeni API ile devam ediliyor...');
+                            renderApiKeys();
+                            updateCurrentApiStatus();
+                            
+                            // Biraz bekleyip tekrar çağır
+                            setTimeout(() => {
+                                fetchLiveChatMessages();
+                            }, 1000);
+                            
+                            return;
+                        } else {
+                            // Tüm API'ler tükendi
+                            console.error('❌ Tüm API\'ler tükendi!');
+                            stopMonitoring(false);
+                            alert('❌ TÜM API ANAHTARLARI QUOTA AŞTI!\n\n' +
+                                  `Toplam ${messages.length} mesaj toplandı.\n` +
+                                  `⚠️ ${flaggedMessages.length} sıkıntılı mesaj bulundu.\n\n` +
+                                  'Lütfen yeni API anahtarı ekleyin veya quota yenilenmesini bekleyin.\n' +
+                                  'YouTube API quota\'sı her gün 00:00 PST\'de sıfırlanır.');
+                            return;
+                        }
+                    }
+                    
+                    // Yayın bittiğinde veya chat bulunamadığında otomatik durdur
+                    if (errorCode === 404 || errorMessage.includes('disabled') || errorMessage.includes('not found')) {
+                        console.log('🛑 Canlı yayın sona erdi veya chat kapatıldı');
+                        
+                        // Önce izlemeyi durdur (alert göstermeden)
+                        stopMonitoring(false);
+                        
+                        // Tek bir bildirim göster
+                        alert('📺 Canlı yayın sona erdi veya chat kapatıldı.\n\n' + 
+                              `Toplam ${messages.length} mesaj toplandı.\n` +
+                              `⚠️ ${flaggedMessages.length} sıkıntılı mesaj bulundu.\n\n` +
+                              'İsterseniz "💾 Yayını Kaydet" butonuyla verileri kaydedebilirsiniz.');
+                        return;
+                    }
+                    
+                    // Diğer hatalar için istatistik güncelle ve devam et
+                    if (apiKeys[currentApiIndex]) {
+                        apiUsageStats[apiKeys[currentApiIndex]].errors++;
+                        saveApiKeys();
+                    }
+                    
+                    console.error('API Hatası devam ediyor:', errorMessage);
+                    return;
+                }
+                
+                // Başarılı istek - istatistik güncelle
+                if (apiKeys[currentApiIndex]) {
+                    apiUsageStats[apiKeys[currentApiIndex]].requests++;
+                    
+                    // Her 10 istekte bir kaydet
+                    if (apiUsageStats[apiKeys[currentApiIndex]].requests % 10 === 0) {
+                        saveApiKeys();
+                        updateCurrentApiStatus();
+                    }
+                }
+
+                if (data.items) {
+                    console.log(`📥 ${data.items.length} yeni mesaj alındı`);
+                    
+                    let newMessagesCount = 0;
+                    data.items.forEach(item => {
+                        const message = {
+                            id: item.id,
+                            author: item.authorDetails.displayName,
+                            authorPhoto: item.authorDetails.profileImageUrl,
+                            text: item.snippet.displayMessage,
+                            timestamp: new Date(item.snippet.publishedAt),
+                            channelId: item.authorDetails.channelId
+                        };
+
+                        // Eğer bu mesaj daha önce eklenmemişse
+                        if (!messages.find(m => m.id === message.id)) {
+                            newMessagesCount++;
+                            messages.unshift(message);
+                            uniqueUsers.add(message.channelId);
+                            messageTimestamps.push(Date.now());
+                            
+                            // Mesaj analizi
+                            analyzeMessage(message);
+                            
+                            // Eğer bu kullanıcı watched users'da ise, mesajı watched messages'a da ekle
+                            if (watchedUsers.has(message.channelId)) {
+                                watchedMessages.unshift(message);
+                            }
+                            
+                            // UI güncelle
+                            updateStats();
+                            if (currentTab === 'all' || (currentTab === 'flagged' && message.flagged) || 
+                                (currentTab === 'watched' && watchedUsers.has(message.channelId))) {
+                                renderMessages();
+                            }
+                        }
+                    });
+                    
+                    if (newMessagesCount > 0) {
+                        console.log(`✅ ${newMessagesCount} yeni mesaj işlendi`);
+                    }
+
+                    nextPageToken = data.nextPageToken;
+                }
+
+                // Polling interval
+                if (data.pollingIntervalMillis) {
+                    clearInterval(monitoringInterval);
+                    monitoringInterval = setInterval(fetchLiveChatMessages, data.pollingIntervalMillis);
+                    console.log(`⏱️ Polling interval: ${data.pollingIntervalMillis}ms`);
+                }
+            } catch (error) {
+                console.error('❌ Mesajlar alınırken hata:', error);
+            }
+        }
+
+        // ===== GELİŞMİŞ MESAJ ANALİZ SİSTEMİ =====
+        function analyzeMessage(message) {
+            // Hızlı kontrol - mesaj yoksa çık
+            if (!message || !message.text) {
+                if (message) {
+                    message.riskScore = 0;
+                    message.riskLevel = 'safe';
+                }
+                return;
+            }
+            
+            try {
+            const flags = [];
+                const detectionDetails = [];
+                let riskScore = 0;
+                
+                // Normalizasyon
+                const normalized = normalizeText(message.text);
+                const tokens = normalized.split(' ').filter(t => t.length > 0);
+                
+                // Beyaz listeyi kontrol et - eğer beyaz listede varsa direk geç
+                const isWhitelisted = whitelist.some(word => {
+                    const normalizedWhite = normalizeText(word);
+                    return tokens.some(token => token === normalizedWhite);
+                });
+                
+                if (isWhitelisted) {
+                    message.riskScore = 0;
+                    message.riskLevel = 'safe';
+                    return; // Beyaz listede, işlem yapma
+                }
+
+                // 1. DOĞRUDAN EŞLEŞME (Token Bazlı - Sadece Bağımsız Kelimeler)
+                if (document.getElementById('filterDirect')?.checked !== false) {
+                    let foundDirect = false;
+                    for (let token of tokens) {
+                        // Normalizasyon sonrası tam eşleşme kontrol et
+                        if (blacklist.includes(token)) {
+                            if (!foundDirect) {
+                                flags.push('Doğrudan Küfür');
+                                foundDirect = true;
+                            }
+                            riskScore += 40;
+                            detectionDetails.push(`[Doğrudan] "${token}" kelimesi bulundu`);
+                        }
+                    }
+                }
+
+            // 2. FUZZY MATCHING (Benzer Kelimeler - Hesaplama Maliyetli)
+            // SADECE diğer filtreler bir şey bulamadıysa çalıştır
+            if (document.getElementById('filterFuzzy')?.checked !== false && flags.length === 0) {
+                for (let token of tokens) {
+                    if (token.length < 3) continue; // Çok kısa kelimeleri atla
+                    
+                    // Her token için en fazla ilk 50 kelimeyi kontrol et (performans)
+                    const limitedBlacklist = blacklist.slice(0, 50);
+                    
+                    for (let badWord of limitedBlacklist) {
+                        // Sadece benzer uzunluktaki kelimeleri karşılaştır
+                        if (Math.abs(token.length - badWord.length) > 2) continue;
+                        
+                        const similarity = similarityRatio(token, badWord);
+                        
+                        if (similarity >= fuzzyThreshold) {
+                            flags.push('Fuzzy Match (Benzer)');
+                            riskScore += Math.round(similarity / 3);
+                            detectionDetails.push(`[Fuzzy] "${token}" ≈ "${badWord}" (%${similarity.toFixed(1)} benzer)`);
+                            break; // İlk eşleşmeyi bulduk, devam etme
+                        }
+                    }
+                    
+                    if (flags.length > 0) break; // Bir eşleşme bulduk, diğer tokenlara bakma
+                }
+            }
+
+            // 3. SPAM KONTROLÜ
+            if (document.getElementById('filterSpam')?.checked !== false) {
+                const similarMessages = recentMessages.filter(m => 
+                    m.text === message.text && m.author === message.author
+                );
+                if (similarMessages.length >= 2) {
+                    flags.push('Spam (Tekrar)');
+                    riskScore += 20;
+                    detectionDetails.push(`[Spam] Aynı mesaj ${similarMessages.length + 1} kez`);
+                }
+            }
+
+            // 4. BÜYÜK HARF KONTROLÜ
+            if (document.getElementById('filterCaps')?.checked !== false) {
+                const upperCaseCount = (message.text.match(/[A-ZÇĞİÖŞÜ]/g) || []).length;
+                const totalLetters = (message.text.match(/[A-ZÇĞİÖŞÜa-zçğıöşü]/g) || []).length;
+                if (totalLetters > 10 && upperCaseCount / totalLetters > 0.7) {
+                    flags.push('Aşırı Büyük Harf');
+                    riskScore += 10;
+                    detectionDetails.push(`[Büyük Harf] %${Math.round(upperCaseCount/totalLetters*100)} büyük harf`);
+                }
+            }
+
+            // 5. LINK KONTROLÜ
+            if (document.getElementById('filterLinks')?.checked !== false) {
+                const linkRegex = /(https?:\/\/[^\s]+|www\.[^\s]+|[a-z0-9]+\.(com|net|org|io|xyz|tr|me)[^\s]*)/gi;
+                if (linkRegex.test(message.text)) {
+                    flags.push('Link İçeriyor');
+                    riskScore += 15;
+                    detectionDetails.push('[Link] URL tespit edildi');
+                }
+            }
+
+            // 6. EMOJİ KONTROLÜ
+            if (document.getElementById('filterEmoji')?.checked !== false) {
+                const emojiCount = (message.text.match(/[\u{1F300}-\u{1F9FF}]/gu) || []).length;
+                if (emojiCount > 5) {
+                    flags.push('Aşırı Emoji');
+                    riskScore += 8;
+                    detectionDetails.push(`[Emoji] ${emojiCount} emoji kullanıldı`);
+                }
+            }
+
+                // Risk seviyesi belirleme
+                let riskLevel = 'safe';
+                if (riskScore >= 70) riskLevel = 'critical';
+                else if (riskScore >= 40) riskLevel = 'high';
+                else if (riskScore >= 20) riskLevel = 'medium';
+                else if (riskScore > 0) riskLevel = 'low';
+
+                // Mesaja ekle
+                message.riskScore = riskScore;
+                message.riskLevel = riskLevel;
+                message.detectionDetails = detectionDetails;
+
+            if (flags.length > 0) {
+                message.flagged = true;
+                message.flags = flags;
+                flaggedMessages.unshift(message);
+            }
+
+            // Spam kontrolü için son 10 mesajı tut
+            recentMessages.unshift(message);
+            if (recentMessages.length > 10) {
+                recentMessages.pop();
+                }
+            } catch (error) {
+                console.error('Mesaj analiz hatası:', error, message);
+                // Hata durumunda güvenli olarak işaretle
+                message.riskScore = 0;
+                message.riskLevel = 'safe';
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('totalMessages').textContent = messages.length;
+            document.getElementById('flaggedMessages').textContent = flaggedMessages.length;
+            document.getElementById('uniqueUsers').textContent = uniqueUsers.size;
+            document.getElementById('dangerBadge').textContent = flaggedMessages.length;
+            document.getElementById('watchedBadge').textContent = watchedUsers.size;
+
+            // Mesaj/Dakika hesapla (son 1 dakika)
+            const oneMinuteAgo = Date.now() - 60000;
+            const recentCount = messageTimestamps.filter(t => t > oneMinuteAgo).length;
+            document.getElementById('messagesPerMin').textContent = recentCount;
+        }
+
+        // ===== DİKKAT EDİLMESİ GEREKEN KULLANICILAR SİSTEMİ =====
+        function toggleWatchUser(channelId, authorName, event) {
+            event.stopPropagation();
+            
+            if (watchedUsers.has(channelId)) {
+                // Kullanıcıyı listeden çıkar
+                watchedUsers.delete(channelId);
+                
+                // Bu kullanıcının watched messages'larını sil
+                watchedMessages = watchedMessages.filter(m => m.channelId !== channelId);
+                
+                console.log(`👁️ "${authorName}" dikkat listesinden çıkarıldı`);
+            } else {
+                // Kullanıcıyı listeye ekle
+                watchedUsers.add(channelId);
+                
+                // Bu kullanıcının tüm mesajlarını watched messages'a ekle
+                const userMessages = messages.filter(m => m.channelId === channelId);
+                userMessages.forEach(msg => {
+                    if (!watchedMessages.find(wm => wm.id === msg.id)) {
+                        watchedMessages.unshift(msg);
+                    }
+                });
+                
+                console.log(`👁️ "${authorName}" dikkat listesine eklendi (${userMessages.length} mesaj)`);
+            }
+            
+            // LocalStorage'a kaydet
+            saveWatchedUsers();
+            
+            // UI güncelle
+            updateStats();
+            renderMessages();
+        }
+
+        function saveWatchedUsers() {
+            localStorage.setItem('watchedUsers', JSON.stringify([...watchedUsers]));
+        }
+
+        function loadWatchedUsers() {
+            const saved = localStorage.getItem('watchedUsers');
+            if (saved) {
+                try {
+                    const users = JSON.parse(saved);
+                    watchedUsers = new Set(users);
+                    console.log(`👁️ ${watchedUsers.size} dikkat edilen kullanıcı yüklendi`);
+                } catch (e) {
+                    console.error('Watched users yüklenemedi:', e);
+                }
+            }
+        }
+
+        // Sayfa yüklendiğinde watched users'ı yükle
+        loadWatchedUsers();
+
+        // İzlenen kullanıcılar panelini render et
+        function renderWatchedUsersPanel() {
+            const container = document.getElementById('chatContainer');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            if (watchedUsers.size === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">👁️</div>
+                        <p>Henüz dikkat edilen kullanıcı yok</p>
+                        <p style="font-size: 0.9em; margin-top: 10px;">
+                            Bir kullanıcının mesajının yanındaki "+ İzle" butonuna basarak listeye ekleyebilirsiniz
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // İzlenen kullanıcıların bilgilerini topla
+            const watchedUsersInfo = [];
+            watchedUsers.forEach(channelId => {
+                const userMessages = watchedMessages.filter(m => m.channelId === channelId);
+                if (userMessages.length > 0) {
+                    watchedUsersInfo.push({
+                        channelId: channelId,
+                        authorName: userMessages[0].author,
+                        authorPhoto: userMessages[0].authorPhoto,
+                        messageCount: userMessages.length,
+                        lastMessage: userMessages[0].timestamp
+                    });
+                }
+            });
+            
+            // Arama filtresi
+            let filteredUsers = watchedUsersInfo;
+            if (searchTerm) {
+                filteredUsers = watchedUsersInfo.filter(u => 
+                    u.authorName.toLowerCase().includes(searchTerm)
+                );
+            }
+            
+            // İki panel layout
+            container.innerHTML = `
+                <div style="display: flex; gap: 15px; height: calc(100vh - 500px); min-height: 400px;">
+                    <!-- Sol Panel: Kullanıcı Listesi -->
+                    <div style="width: 350px; background: white; border-radius: 10px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); display: flex; flex-direction: column;">
+                        <div style="margin-bottom: 15px;">
+                            <h3 style="margin: 0 0 10px 0; color: #667eea;">👥 İzlenen Kullanıcılar (${watchedUsers.size})</h3>
+                            <input type="text" 
+                                   id="watchedUserSearch" 
+                                   placeholder="🔎 Kullanıcı ara..." 
+                                   style="width: 100%; padding: 8px; border: 2px solid #667eea; border-radius: 8px; font-size: 0.9em;"
+                                   oninput="searchWatchedUsers(this.value)">
+                        </div>
+                        
+                        <div style="display: flex; gap: 8px; margin-bottom: 15px;">
+                            <button onclick="selectWatchedUser(null)" 
+                                    style="flex: 1; padding: 8px; background: ${selectedWatchedUser === null ? '#667eea' : '#e0e0e0'}; color: ${selectedWatchedUser === null ? 'white' : '#666'}; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; font-size: 0.85em;">
+                                📋 Tümü (${watchedMessages.length})
+                            </button>
+                        </div>
+                        
+                        <div id="watchedUsersList" style="flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;">
+                            ${filteredUsers.length === 0 ? `
+                                <div style="text-align: center; padding: 20px; color: #999;">
+                                    <p>Arama sonucu bulunamadı</p>
+                                </div>
+                            ` : filteredUsers.map(user => `
+                                <div onclick="selectWatchedUser('${user.channelId}')" 
+                                     style="padding: 12px; background: ${selectedWatchedUser === user.channelId ? '#e8f5e9' : '#f5f5f5'}; 
+                                            border-left: 4px solid ${selectedWatchedUser === user.channelId ? '#4caf50' : '#999'}; 
+                                            border-radius: 8px; cursor: pointer; transition: all 0.2s;"
+                                     onmouseover="this.style.background='#e8f5e9'" 
+                                     onmouseout="this.style.background='${selectedWatchedUser === user.channelId ? '#e8f5e9' : '#f5f5f5'}'">
+                                    <div style="display: flex; align-items: center; gap: 10px;">
+                                        <img src="${user.authorPhoto}" alt="${user.authorName}" 
+                                             style="width: 40px; height: 40px; border-radius: 50%; border: 2px solid #667eea;">
+                                        <div style="flex: 1; min-width: 0;">
+                                            <div style="font-weight: 600; color: #333; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                                ${user.authorName}
+                                            </div>
+                                            <div style="font-size: 0.8em; color: #666;">
+                                                💬 ${user.messageCount} mesaj
+                                            </div>
+                                        </div>
+                                        <button onclick="event.stopPropagation(); toggleWatchUser('${user.channelId}', '${user.authorName.replace(/'/g, "\\'")}', event)" 
+                                                style="background: #f44336; color: white; border: none; padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 0.8em;"
+                                                title="Listeden çıkar">
+                                            🗑️
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                    
+                    <!-- Sağ Panel: Mesajlar -->
+                    <div id="watchedMessagesContainer" style="flex: 1; background: white; border-radius: 10px; padding: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); overflow-y: auto;">
+                        ${renderWatchedMessages()}
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderWatchedMessages() {
+            let messagesToShow = selectedWatchedUser 
+                ? watchedMessages.filter(m => m.channelId === selectedWatchedUser)
+                : watchedMessages;
+            
+            if (messagesToShow.length === 0) {
+                return `
+                    <div style="display: flex; align-items: center; justify-content: center; height: 100%; color: #999;">
+                        <div style="text-align: center;">
+                            <div style="font-size: 3em; margin-bottom: 10px;">💬</div>
+                            <p>Henüz mesaj yok</p>
+                        </div>
+                    </div>
+                `;
+            }
+            
+            const userName = selectedWatchedUser 
+                ? messagesToShow[0].author 
+                : 'Tüm Kullanıcılar';
+            
+            return `
+                <h3 style="margin: 0 0 15px 0; color: #667eea; padding-bottom: 10px; border-bottom: 2px solid #e0e0e0;">
+                    💬 ${userName} - ${messagesToShow.length} Mesaj
+                </h3>
+                <div style="display: flex; flex-direction: column; gap: 10px;">
+                    ${messagesToShow.map(msg => {
+                        const riskClass = msg.riskLevel || 'safe';
+                        const riskLabel = {
+                            'safe': 'Güvenli',
+                            'low': 'Düşük Risk',
+                            'medium': 'Orta Risk',
+                            'high': 'Yüksek Risk',
+                            'critical': 'KRİTİK!'
+                        }[riskClass] || 'Güvenli';
+                        
+                        return `
+                            <div class="message ${msg.flagged ? 'flagged' : ''}" style="background: #f0f0f0; border-left-color: #f79d00;">
+                                <div class="message-header">
+                                    <img src="${msg.authorPhoto}" alt="${msg.author}" class="author-photo">
+                                    <span class="author-name" style="color: #f79d00; font-weight: bold;">${msg.author}</span>
+                                    ${msg.riskScore > 0 ? `
+                                        <span class="risk-score risk-${riskClass}">
+                                            🎯 ${riskLabel} (${msg.riskScore})
+                                        </span>
+                                    ` : ''}
+                                    <span class="message-time">${formatTime(msg.timestamp)}</span>
+                                </div>
+                                <div class="message-text">${msg.text}</div>
+                                ${msg.flags ? `
+                                    <div class="flag-reasons">
+                                        ${msg.flags.map(flag => `<span class="flag-tag">${flag}</span>`).join('')}
+                                    </div>
+                                ` : ''}
+                                ${msg.detectionDetails && msg.detectionDetails.length > 0 ? `
+                                    <div class="detection-details">
+                                        <strong>🔍 Tespit Detayları:</strong><br>
+                                        ${msg.detectionDetails.join('<br>')}
+                                    </div>
+                                ` : ''}
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+        
+        function selectWatchedUser(channelId) {
+            selectedWatchedUser = channelId;
+            renderWatchedUsersPanel();
+        }
+        
+        function searchWatchedUsers(searchValue) {
+            // Arama için normal search input'u kullan
+            document.getElementById('searchInput').value = searchValue;
+            renderWatchedUsersPanel();
+        }
+
+        function renderMessages() {
+            const container = document.getElementById('chatContainer');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            // Saved tab için ayrı render fonksiyonu kullanılıyor
+            if (currentTab === 'saved') {
+                renderSavedStreams();
+                return;
+            }
+
+            // Watched tab için özel görünüm
+            if (currentTab === 'watched') {
+                renderWatchedUsersPanel();
+                return;
+            }
+
+            let messagesToShow = currentTab === 'all' ? messages : 
+                                  currentTab === 'flagged' ? flaggedMessages :
+                                  [];
+            
+            // Arama filtresi
+            if (searchTerm) {
+                messagesToShow = messagesToShow.filter(m => 
+                    m.text.toLowerCase().includes(searchTerm) || 
+                    m.author.toLowerCase().includes(searchTerm)
+                );
+            }
+
+            if (messagesToShow.length === 0) {
+                const emptyIcon = currentTab === 'all' ? '💬' : currentTab === 'flagged' ? '✅' : '👁️';
+                const emptyText = searchTerm ? 'Arama sonucu bulunamadı' : 
+                                  currentTab === 'all' ? 'Henüz mesaj yok' : 
+                                  currentTab === 'flagged' ? 'Sıkıntılı mesaj yok!' :
+                                  'Dikkat edilmesi gereken kullanıcı yok!';
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">${emptyIcon}</div>
+                        <p>${emptyText}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = messagesToShow.map(msg => {
+                const riskClass = msg.riskLevel || 'safe';
+                const riskLabel = {
+                    'safe': 'Güvenli',
+                    'low': 'Düşük Risk',
+                    'medium': 'Orta Risk',
+                    'high': 'Yüksek Risk',
+                    'critical': 'KRİTİK!'
+                }[riskClass] || 'Güvenli';
+                
+                const isWatched = watchedUsers.has(msg.channelId);
+                const messageStyle = currentTab === 'watched' ? 'background: #f0f0f0;' : 
+                                     isWatched ? 'background: #fff3e0; border-left-color: #f79d00;' : '';
+                
+                return `
+                <div class="message ${msg.flagged ? 'flagged' : ''}" style="${messageStyle}">
+                    <div class="message-header">
+                        <img src="${msg.authorPhoto}" alt="${msg.author}" class="author-photo">
+                        <span class="author-name" style="${isWatched && currentTab !== 'watched' ? 'color: #f79d00; font-weight: bold;' : ''}">${msg.author}</span>
+                        ${isWatched ? `
+                            <button onclick="toggleWatchUser('${msg.channelId}', '${msg.author.replace(/'/g, "\\'")}', event)" 
+                                    style="background: #4caf50; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.75em; margin-left: 5px;"
+                                    title="Dikkat listesinden çıkar">
+                                ✓ İzleniyor
+                            </button>
+                        ` : `
+                            <button onclick="toggleWatchUser('${msg.channelId}', '${msg.author.replace(/'/g, "\\'")}', event)" 
+                                    style="background: #333; color: white; border: none; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 0.75em; margin-left: 5px;"
+                                    title="Dikkat listesine ekle">
+                                + İzle
+                            </button>
+                        `}
+                            ${msg.riskScore > 0 ? `
+                                <span class="risk-score risk-${riskClass}">
+                                    🎯 ${riskLabel} (${msg.riskScore})
+                                </span>
+                            ` : ''}
+                        <span class="message-time">${formatTime(msg.timestamp)}</span>
+                    </div>
+                    <div class="message-text">${msg.text}</div>
+                    ${msg.flags ? `
+                        <div class="flag-reasons">
+                            ${msg.flags.map(flag => `<span class="flag-tag">${flag}</span>`).join('')}
+                        </div>
+                    ` : ''}
+                        ${msg.detectionDetails && msg.detectionDetails.length > 0 ? `
+                            <div class="detection-details">
+                                <strong>🔍 Tespit Detayları:</strong><br>
+                                ${msg.detectionDetails.join('<br>')}
+                </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function formatTime(date) {
+            const now = new Date();
+            const diff = Math.floor((now - date) / 1000);
+            
+            if (diff < 60) return 'Az önce';
+            if (diff < 3600) return `${Math.floor(diff / 60)} dakika önce`;
+            if (diff < 86400) return `${Math.floor(diff / 3600)} saat önce`;
+            
+            return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+            
+            if (tab === 'saved') {
+                renderSavedStreams();
+            } else {
+                renderMessages();
+            }
+        }
+
+        async function startMonitoring() {
+            const liveUrl = document.getElementById('liveUrl').value.trim();
+
+            // API kontrolü - önce liste varsa oradan al
+            if (apiKeys.length > 0) {
+                apiKey = apiKeys[currentApiIndex];
+                console.log(`🔑 ${apiKeys.length} API anahtarı yüklendi. Aktif: API ${currentApiIndex + 1}`);
+            } else {
+                alert('❌ Hiç API anahtarı tanımlanmamış!\n\n' +
+                      '1. "🔑 API Anahtarları Yönetimi" panelini açın\n' +
+                      '2. "📥 Varsayılan API\'leri Yükle" butonuna basın\n' +
+                      'veya manuel olarak API ekleyin.');
+                return;
+            }
+
+            if (!liveUrl) {
+                alert('Lütfen canlı yayın linkini girin!');
+                return;
+            }
+
+            const videoId = extractVideoId(liveUrl);
+            if (!videoId) {
+                alert('Geçersiz YouTube linki!');
+                return;
+            }
+
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('chatContainer').innerHTML = '<div class="loading"><div class="spinner"></div><p>Canlı yayına bağlanıyor...</p></div>';
+
+            try {
+                liveChatId = await getLiveChatId(videoId, apiKey);
+                
+                // Yayın bilgilerini çek
+                await fetchStreamInfo(videoId, apiKey);
+                
+                document.getElementById('stopBtn').disabled = false;
+                document.getElementById('chatContainer').innerHTML = '<div class="loading"><div class="spinner"></div><p><span class="status-indicator"></span>Canlı mesajlar izleniyor...</p></div>';
+                
+                // İlk mesajları çek
+                await fetchLiveChatMessages();
+                
+                // Otomatik kayıt aktifse periyodik kayıt başlat
+                if (autoSaveEnabled) {
+                    startPeriodicAutoSave();
+                    updateAutoSaveStatus('🟢 Aktif - Her 5 dakikada otomatik kayıt');
+                    console.log('🔴 Otomatik kayıt sistemi yayın ile başlatıldı');
+                }
+                
+            } catch (error) {
+                alert('Hata: ' + error.message);
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('chatContainer').innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">❌</div>
+                        <p>Bağlantı başarısız: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function stopMonitoring(showAlert = true) {
+            if (monitoringInterval) {
+                clearInterval(monitoringInterval);
+                monitoringInterval = null;
+            }
+            
+            // Otomatik kayıt interval'ini durdur
+            if (autoSaveInterval) {
+                clearInterval(autoSaveInterval);
+                autoSaveInterval = null;
+            }
+            
+            // Otomatik kayıt aktifse yayını kaydet
+            if (autoSaveEnabled && currentStreamInfo.videoId) {
+                console.log('🔴 Otomatik kayıt başlatılıyor...');
+                await saveStreamData(true); // true = otomatik kayıt
+            }
+            
+            liveChatId = null;
+            nextPageToken = null;
+            
+            document.getElementById('startBtn').disabled = false;
+            document.getElementById('stopBtn').disabled = true;
+            
+            // Sadece manuel durdurma durumunda alert göster
+            if (showAlert) {
+                alert('✅ İzleme durduruldu.\n\n' + 
+                      `Toplam ${messages.length} mesaj toplandı.\n` +
+                      `⚠️ ${flaggedMessages.length} sıkıntılı mesaj bulundu.\n\n` +
+                      (autoSaveEnabled ? '💾 Yayın otomatik olarak kaydedildi!' : 'İsterseniz "💾 Manuel Kaydet" butonuyla verileri kaydedebilirsiniz.'));
+            }
+        }
+
+        // Arama kutusu
+        document.getElementById('searchInput').addEventListener('input', () => {
+            renderMessages();
+        });
+
+        // Enter tuşu ile başlatma
+        document.getElementById('liveUrl').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter' && !document.getElementById('startBtn').disabled) {
+                startMonitoring();
+            }
+        });
+
+        // ===== MODERATÖR PANELİ FONKSİYONLARI =====
+        function toggleModeratorPanel() {
+            const panel = document.getElementById('moderatorSettings');
+            panel.classList.toggle('hidden');
+            renderWordLists();
+        }
+
+        function addToBlacklist() {
+            const input = document.getElementById('blacklistInput');
+            const word = input.value.trim().toLowerCase();
+            
+            if (word && !blacklist.includes(word)) {
+                blacklist.push(word);
+                // Aho-Corasick'i yeniden başlat
+                ahoCorasick = new AhoCorasick(blacklist);
+                input.value = '';
+                saveListsToStorage();
+                renderWordLists();
+                reanalyzeAllMessages();
+            }
+        }
+
+        function addToWhitelist() {
+            const input = document.getElementById('whitelistInput');
+            const word = input.value.trim().toLowerCase();
+            
+            if (word && !whitelist.includes(word)) {
+                whitelist.push(word);
+                input.value = '';
+                saveListsToStorage();
+                renderWordLists();
+                reanalyzeAllMessages();
+            }
+        }
+
+        function removeFromBlacklist(word) {
+            blacklist = blacklist.filter(w => w !== word);
+            ahoCorasick = new AhoCorasick(blacklist);
+            saveListsToStorage();
+            renderWordLists();
+            reanalyzeAllMessages();
+        }
+
+        function removeFromWhitelist(word) {
+            whitelist = whitelist.filter(w => w !== word);
+            saveListsToStorage();
+            renderWordLists();
+            reanalyzeAllMessages();
+        }
+
+        function renderWordLists() {
+            // Kara liste
+            const blacklistContainer = document.getElementById('blacklistChips');
+            blacklistContainer.innerHTML = blacklist.map(word => `
+                <div class="word-chip blacklist">
+                    ${word}
+                    <button onclick="removeFromBlacklist('${word}')" title="Kaldır">×</button>
+                </div>
+            `).join('');
+
+            // Beyaz liste
+            const whitelistContainer = document.getElementById('whitelistChips');
+            whitelistContainer.innerHTML = whitelist.map(word => `
+                <div class="word-chip whitelist">
+                    ${word}
+                    <button onclick="removeFromWhitelist('${word}')" title="Kaldır">×</button>
+                </div>
+            `).join('');
+        }
+
+        function updateFuzzyThreshold(value) {
+            fuzzyThreshold = parseInt(value);
+            document.getElementById('fuzzyThresholdValue').textContent = value;
+            saveListsToStorage();
+            reanalyzeAllMessages();
+        }
+
+        // ===== DIŞA/İÇE AKTARMA FONKSİYONLARI =====
+        function exportLists() {
+            const data = {
+                blacklist: blacklist,
+                whitelist: whitelist,
+                fuzzyThreshold: fuzzyThreshold,
+                exportDate: new Date().toISOString(),
+                version: '1.0'
+            };
+
+            const json = JSON.stringify(data, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `moderasyon-listeleri-${new Date().toISOString().split('T')[0]}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function importLists(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = JSON.parse(e.target.result);
+                    
+                    if (data.blacklist && Array.isArray(data.blacklist)) {
+                        blacklist = data.blacklist;
+                    }
+                    
+                    if (data.whitelist && Array.isArray(data.whitelist)) {
+                        whitelist = data.whitelist;
+                    }
+                    
+                    if (data.fuzzyThreshold) {
+                        fuzzyThreshold = parseInt(data.fuzzyThreshold);
+                        document.getElementById('fuzzyThreshold').value = fuzzyThreshold;
+                        document.getElementById('fuzzyThresholdValue').textContent = fuzzyThreshold;
+                    }
+                    
+                    // Aho-Corasick'i yeniden başlat
+                    ahoCorasick = new AhoCorasick(blacklist);
+                    
+                    saveListsToStorage();
+                    renderWordLists();
+                    reanalyzeAllMessages();
+                    
+                    alert('✅ Listeler başarıyla içe aktarıldı!\n' + 
+                          `Kara Liste: ${blacklist.length} kelime\n` +
+                          `Beyaz Liste: ${whitelist.length} kelime`);
+                } catch (error) {
+                    alert('❌ Dosya okunamadı: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+            
+            // Input'u temizle
+            event.target.value = '';
+        }
+
+        function resetLists() {
+            if (!confirm('⚠️ Tüm kara/beyaz liste ayarları sıfırlanacak. Emin misiniz?')) {
+                return;
+            }
+            
+            // Varsayılan listelere dön - TAM KAPSAMLI LİSTE
+            blacklist = [
+                // ===== TÜRKÇE KÜFÜRLER =====
+                'am', 'amcık', 'amcik', 'amına', 'amina', 'aminakoyim', 'aminakoyum',
+                'sik', 'sikik', 'sikim', 'siktir', 'sikerim', 'sikeyim', 'sikcem', 'sikcen',
+                'sikis', 'sikişmek', 'sikiş', 'sikişme', 'sikiyor', 'sikicem', 'sikicen',
+                'göt', 'got', 'götü', 'gotu', 'götten', 'gotten', 'götüne', 'gotune',
+                'yarrak', 'yarak', 'yarrağım', 'yarragim', 'yarrağı', 'yarragi',
+                'taşak', 'tasak', 'taşşak', 'tassak', 'taşağını', 'tasagini',
+                'bok', 'boktan', 'boku', 'bokunu',
+                'amk', 'aq', 'amq', 'amına koyim', 'aminakoyim', 'mk',
+                'oç', 'oc', 'orospu çocuğu', 'orospu cocugu', 'orosbucocugu',
+                'sg', 'siktir git', 'siktirgit', 'sktir', 'sktr',
+                'ananı', 'anani', 'ananı sikeyim', 'anani sikeyim', 'ananı sikim', 'anani sikim',
+                'anneni', 'anneni sikeyim', 'anneni sikim',
+                'orospu', 'oruspu', 'oruspucocugu', 'orospucocugu', 'orospuçocuğu',
+                'kahpe', 'kalpe', 'kahbe',
+                'sürtük', 'surtuk', 'sürtuğe',
+                'pezevenk', 'pezo', 'pezeveng',
+                'piç', 'pic', 'piçlik', 'piclik',
+                'ibne', 'ibine', 'top', 'eşek', 'esek',
+                'salak', 'salakmısın', 'salakmisin', 'salağın', 'salagin',
+                'aptal', 'aptalmısın', 'aptalmisin', 'aptalın', 'aptalin',
+                'mal', 'malmısın', 'malmisin', 'malın', 'malin', 'malı', 'mali',
+                'gerizekalı', 'geri zekalı', 'gerizekalinin', 'gerizekali',
+                'beyinsiz', 'beyin yoksunu', 'beyni yok',
+                'ahmak', 'ahmakmisin', 'ahmakmısın',
+                'dangalak', 'dangalakmısın', 'dangalakmisin',
+                'geri zekali', 'gerzek', 'geri kafa', 'geri kafalı',
+                'eşşek', 'essek', 'merkep', 'katır', 'katir',
+                'it', 'köpek', 'kopek', 'köpke', 'kopke',
+                'domuz', 'domuzsun', 'domuza', 'domuzun',
+                'pislik', 'piş', 'pissin', 'pis herif',
+                'puşt', 'pust', 'puştluk', 'pustluk',
+                'şerefsiz', 'serefsiz', 'şerefsizin', 'serefsizin',
+                'namussuz', 'namussuzun', 'namussuzluk',
+                'alçak', 'alcak', 'alçaksın', 'alcaksin',
+                'kaltak', 'kaltağın', 'kaltagin',
+                'fahişe', 'fahise', 'fahişelik', 'fahiselik',
+                'amınakoyim', 'aminakoyum', 'amınakoyum', 'aminakodumun',
+                'amınakodumun', 'amına kodumun', 'amina kodumun',
+                'götünü', 'gotunu', 'götünden', 'gotunden', 'götüne', 'gotune',
+                'siktiğim', 'siktigim', 'siktiğimin', 'siktigimin',
+                'sikeyim', 'sikicem', 'sikcem', 'sikcen', 'sikecek',
+                'boktan', 'boka', 'bokunu', 'bokum',
+                'ananaskm', 'anaskm', 'amnskm', 'amsalak', 'amguard',
+                'dalyarak', 'dalyarrak', 'salakoc', 'malsın', 'malsin',
+                'götveren', 'gotveren', 'götverenlerin', 'gotverenlerin',
+                'amcı', 'amci', 'amguardi',
+                // ===== İNGİLİZCE KÜFÜRLER =====
+                'fuck', 'fucking', 'fucked', 'fucker', 'fuk', 'fck', 'fking',
+                'shit', 'shitty', 'bullshit', 'shitting', 'shitted',
+                'bitch', 'bitching', 'bitchy', 'biotch', 'biatch',
+                'ass', 'asshole', 'assh0le', 'arse', 'arsehole',
+                'dick', 'dickhead', 'dck', 
+                'cock',  'cocksucker',
+                'pussy', 'psy', 'pussies',
+                'cunt', 'cnt',
+                'bastard', 'bstrd', 'bustard',
+                'whore', 'wh0re', 'hore',
+                'slut', 'slutty', 'sl*t',
+                'damn', 'dammit',  'goddam',
+                'hell', 'motherfucker', 'mofo', 'mf',
+                'retard', 'retarded', 'rtrd',
+                'fag', 'faggot', 'fgt',
+                'nigger', 'nigga', 'nig',
+                'tits', 'boobs', 'boob', 'breast',
+                'penis', 'vagina', 'balls', 'testicle',
+                'idiot', 'stupid', 'dumb', 'moron', 'imbecile',
+                'loser', 'pathetic', 'worthless'
+            ];
+            
+            whitelist = [
+                'salam', 'selam', 'merhaba', 'slm', 'selamlar', 'sa', 'as',
+                'ama', 'kalsın', 'kaldı', 'kalamadı', 'amalgam', 'kama', 'cama', 'yama',
+                'aram', 'arama', 'aramak', 'aramamak', 'maalesef', 'param', 'tamamdır',
+                'tamam', 'tamamla', 'mamak', 'hamam', 'hamama', 'karam', 'saramaz',
+                'şamata', 'samata', 'drama', 'dramaya', 'karamsarlık',
+                'cami', 'camii', 'camiye', 'camilere',
+                'sikke', 'sikkeler', 'klasik', 'fizik', 'müzik', 'mantık', 'estetik',
+                'politik', 'kritik', 'trafik', 'grafik', 'plastik', 'mistik', 'eksik',
+                'asık', 'basık', 'casık', 'fasık', 'kesik', 'hasık', 'pasik',
+                'sıkı', 'sıkıntı', 'sıkılmak', 'sıkışmak', 'sıkıştır', 'sıkıysa',
+                'goth', 'gothic', 'begot', 'göteborg', 'ergot',
+                'götür', 'götürmek', 'götürü', 'götürülmek',
+                'bokor', 'bokser', 'boks', 'boksör', 'boksor',
+                'dickens', 'dicker', 'assistant', 'classic', 'physics', 'music',
+                'association', 'assume', 'assumption', 'passive', 'massive',
+                'assassin', 'bass', 'brass', 'class', 'glass', 'mass', 'pass',
+                'hello', 'assess', 'assessment', 'asset', 'assets', 'cassette',
+                'essek', 'esseker', 'assassins', 'creed',
+                'top', 'topla', 'toplam', 'toplama', 'toplayıcı', 'toplu', 'topluluk',
+                'it', 'ito', 'itü', 'itu', 'itfaiye', 'itmek',
+                'ki', 'de', 've', 'ile', 'gibi', 'kadar', 'için', 'daha', 'bile',
+                'ok', 'okay', 'dm', 'pm'
+            ];
+            fuzzyThreshold = 85;
+            
+            document.getElementById('fuzzyThreshold').value = fuzzyThreshold;
+            document.getElementById('fuzzyThresholdValue').textContent = fuzzyThreshold;
+            
+            ahoCorasick = new AhoCorasick(blacklist);
+            saveListsToStorage();
+            renderWordLists();
+            reanalyzeAllMessages();
+            
+            alert('✅ Ayarlar varsayılan değerlere sıfırlandı!');
+        }
+
+        function reanalyzeAllMessages() {
+                // Tüm mesajları yeniden analiz et
+                flaggedMessages = [];
+                messages.forEach(msg => {
+                    delete msg.flagged;
+                    delete msg.flags;
+                delete msg.riskScore;
+                delete msg.riskLevel;
+                delete msg.detectionDetails;
+                    analyzeMessage(msg);
+                });
+                updateStats();
+                renderMessages();
+        }
+
+        // Enter tuşu ile kara/beyaz liste ekleme
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('blacklistInput')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addToBlacklist();
+            });
+
+            document.getElementById('whitelistInput')?.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') addToWhitelist();
+            });
+
+            // İlk yüklemede listeleri render et ve threshold'u güncelle
+            renderWordLists();
+            document.getElementById('fuzzyThresholdValue').textContent = fuzzyThreshold;
+            document.getElementById('fuzzyThreshold').value = fuzzyThreshold;
+        });
+
+        // Filter değişikliklerinde mesajları yeniden analiz et
+        document.querySelectorAll('.filter-option input[type="checkbox"]').forEach(checkbox => {
+            checkbox.addEventListener('change', reanalyzeAllMessages);
+        });
+
+        // ===== YAYIN BİLGİLERİ VE KAYIT SİSTEMİ =====
+        
+        async function fetchStreamInfo(videoId, apiKey) {
+            try {
+                const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,liveStreamingDetails,statistics&id=${videoId}&key=${apiKey}`;
+                const response = await fetch(url);
+                const data = await response.json();
+                
+                if (data.error) {
+                    throw new Error(data.error.message);
+                }
+                
+                if (!data.items || data.items.length === 0) {
+                    throw new Error('Yayın bilgisi bulunamadı');
+                }
+                
+                const video = data.items[0];
+                const snippet = video.snippet;
+                const liveDetails = video.liveStreamingDetails;
+                const stats = video.statistics;
+                
+                // Stream bilgilerini kaydet
+                currentStreamInfo = {
+                    videoId: videoId,
+                    title: snippet.title,
+                    channelName: snippet.channelTitle,
+                    channelId: snippet.channelId,
+                    startDate: liveDetails?.actualStartTime || new Date().toISOString(),
+                    viewers: stats?.viewCount || 0,
+                    thumbnail: snippet.thumbnails?.high?.url || snippet.thumbnails?.default?.url,
+                    description: snippet.description || ''
+                };
+                
+                streamStartTime = new Date();
+                
+                // UI'yi güncelle
+                updateStreamInfoUI();
+                
+                console.log('📺 Yayın bilgileri yüklendi:', currentStreamInfo);
+            } catch (error) {
+                console.error('Yayın bilgisi çekilemedi:', error);
+            }
+        }
+        
+        function updateStreamInfoUI() {
+            document.getElementById('streamInfoPanel').style.display = 'block';
+            document.getElementById('streamTitle').textContent = currentStreamInfo.title;
+            document.getElementById('streamChannel').textContent = currentStreamInfo.channelName;
+            document.getElementById('streamDate').textContent = new Date(currentStreamInfo.startDate).toLocaleString('tr-TR');
+            document.getElementById('streamViewers').textContent = parseInt(currentStreamInfo.viewers).toLocaleString('tr-TR');
+            document.getElementById('streamVideoId').textContent = currentStreamInfo.videoId;
+            
+            // Yayın süresini güncelle (interval ile)
+            updateStreamDuration();
+            setInterval(updateStreamDuration, 1000);
+        }
+        
+        function updateStreamDuration() {
+            if (!streamStartTime) return;
+            
+            const now = new Date();
+            const diff = Math.floor((now - streamStartTime) / 1000);
+            const hours = Math.floor(diff / 3600);
+            const minutes = Math.floor((diff % 3600) / 60);
+            const seconds = diff % 60;
+            
+            document.getElementById('streamDuration').textContent = 
+                `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+        
+        async function saveStreamData(isAutoSave = false) {
+            if (!currentStreamInfo.videoId) {
+                if (!isAutoSave) {
+                    alert('❌ Aktif bir yayın bulunamadı!');
+                }
+                return;
+            }
+            
+            const streamData = {
+                ...currentStreamInfo,
+                savedAt: new Date().toISOString(),
+                messages: messages,
+                flaggedMessages: flaggedMessages,
+                watchedUsers: [...watchedUsers],
+                watchedMessages: watchedMessages,
+                totalMessages: messages.length,
+                totalFlagged: flaggedMessages.length,
+                uniqueUsersCount: uniqueUsers.size,
+                streamDuration: document.getElementById('streamDuration')?.textContent || '00:00:00'
+            };
+            
+            try {
+                await localforage.setItem(`stream_${currentStreamInfo.videoId}`, streamData);
+                
+                // Kayıt zamanını güncelle
+                lastAutoSaveTime = new Date();
+                
+                // Sadece manuel kayıtta alert göster
+                if (!isAutoSave) {
+                    alert('✅ Yayın başarıyla kaydedildi!\n\n' + 
+                          `📺 ${currentStreamInfo.title}\n` +
+                          `💬 ${messages.length} mesaj\n` +
+                          `⚠️ ${flaggedMessages.length} sıkıntılı mesaj\n` +
+                          `👁️ ${watchedUsers.size} dikkat edilen kullanıcı`);
+                }
+                
+                // Kayıtlı yayınlar sayısını güncelle
+                await updateSavedStreamsCount();
+                
+                console.log(`💾 Yayın kaydedildi (${isAutoSave ? 'Otomatik' : 'Manuel'}):`, streamData);
+            } catch (error) {
+                if (!isAutoSave) {
+                    alert('❌ Kaydetme hatası: ' + error.message);
+                }
+                console.error('Kaydetme hatası:', error);
+            }
+        }
+        
+        async function renderSavedStreams() {
+            const container = document.getElementById('chatContainer');
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            
+            try {
+                // Tüm kayıtlı yayınları al
+                const keys = await localforage.keys();
+                const streamKeys = keys.filter(k => k.startsWith('stream_'));
+                
+                if (streamKeys.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">💾</div>
+                            <p>Henüz kayıtlı yayın yok</p>
+                            <p style="font-size: 0.9em; margin-top: 10px;">Bir yayın izleyip "Kaydet" butonuna basarak kayıt oluşturabilirsiniz</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Tüm stream verilerini al
+                const streams = [];
+                for (const key of streamKeys) {
+                    const stream = await localforage.getItem(key);
+                    if (stream) streams.push(stream);
+                }
+                
+                // Tarihe göre sırala (en yeni üstte)
+                streams.sort((a, b) => new Date(b.savedAt) - new Date(a.savedAt));
+                
+                // Arama filtresi
+                let filteredStreams = streams;
+                if (searchTerm) {
+                    filteredStreams = streams.filter(s => 
+                        s.title.toLowerCase().includes(searchTerm) ||
+                        s.channelName.toLowerCase().includes(searchTerm)
+                    );
+                }
+                
+                if (filteredStreams.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">🔍</div>
+                            <p>Arama sonucu bulunamadı</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                // Kayıtlı yayınları listele
+                container.innerHTML = filteredStreams.map(stream => `
+                    <div class="saved-stream-card" style="background: white; border-radius: 10px; padding: 20px; margin-bottom: 15px; box-shadow: 0 2px 10px rgba(0,0,0,0.1);">
+                        <div style="display: flex; gap: 20px;">
+                            <img src="${stream.thumbnail}" alt="${stream.title}" 
+                                 style="width: 200px; height: 112px; object-fit: cover; border-radius: 8px;">
+                            <div style="flex: 1;">
+                                <h3 style="margin: 0 0 10px 0; color: #333; font-size: 1.1em;">${stream.title}</h3>
+                                <div style="color: #666; font-size: 0.9em; margin-bottom: 10px;">
+                                    <div>📢 <strong>${stream.channelName}</strong></div>
+                                    <div>📅 ${new Date(stream.savedAt).toLocaleString('tr-TR')}</div>
+                                    <div>⏱️ Süre: ${stream.streamDuration || 'Bilinmiyor'}</div>
+                                </div>
+                                <div style="display: flex; gap: 15px; margin: 15px 0;">
+                                    <span style="background: #667eea; color: white; padding: 5px 10px; border-radius: 5px; font-size: 0.85em;">
+                                        💬 ${stream.totalMessages} Mesaj
+                                    </span>
+                                    <span style="background: #f093fb; color: white; padding: 5px 10px; border-radius: 5px; font-size: 0.85em;">
+                                        ⚠️ ${stream.totalFlagged} Sıkıntılı
+                                    </span>
+                                    <span style="background: #f79d00; color: white; padding: 5px 10px; border-radius: 5px; font-size: 0.85em;">
+                                        👁️ ${stream.watchedUsers?.length || 0} İzlenen
+                                    </span>
+                                    <span style="background: #4caf50; color: white; padding: 5px 10px; border-radius: 5px; font-size: 0.85em;">
+                                        👥 ${stream.uniqueUsersCount} Kullanıcı
+                                    </span>
+                                </div>
+                                <div style="display: flex; gap: 10px;">
+                                    <button onclick="loadSavedStream('${stream.videoId}')" 
+                                            style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.9em; font-weight: 600;">
+                                        📂 Mesajları Görüntüle
+                                    </button>
+                                    <button onclick="deleteSavedStream('${stream.videoId}')" 
+                                            style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none; padding: 10px 20px; border-radius: 8px; cursor: pointer; font-size: 0.9em; font-weight: 600;">
+                                        🗑️ Sil
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `).join('');
+                
+            } catch (error) {
+                console.error('Kayıtlı yayınlar yüklenemedi:', error);
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">❌</div>
+                        <p>Yükleme hatası: ${error.message}</p>
+                    </div>
+                `;
+            }
+        }
+        
+        async function loadSavedStream(videoId) {
+            try {
+                const stream = await localforage.getItem(`stream_${videoId}`);
+                
+                if (!stream) {
+                    alert('❌ Yayın bulunamadı!');
+                    return;
+                }
+                
+                // Verileri yükle
+                messages = stream.messages || [];
+                flaggedMessages = stream.flaggedMessages || [];
+                watchedUsers = new Set(stream.watchedUsers || []);
+                watchedMessages = stream.watchedMessages || [];
+                uniqueUsers = new Set(messages.map(m => m.channelId));
+                currentStreamInfo = stream;
+                
+                // UI'yi güncelle
+                updateStats();
+                updateStreamInfoUI();
+                
+                // "Tüm Mesajlar" sekmesine geç
+                currentTab = 'all';
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.tab')[0].classList.add('active');
+                renderMessages();
+                
+                alert('✅ Yayın yüklendi!\n\n' + 
+                      `📺 ${stream.title}\n` +
+                      `💬 ${messages.length} mesaj\n` +
+                      `⚠️ ${flaggedMessages.length} sıkıntılı mesaj`);
+                
+                console.log('📂 Yayın yüklendi:', stream);
+            } catch (error) {
+                alert('❌ Yükleme hatası: ' + error.message);
+                console.error('Yükleme hatası:', error);
+            }
+        }
+        
+        async function deleteSavedStream(videoId) {
+            if (!confirm('⚠️ Bu yayını silmek istediğinize emin misiniz?\n\nBu işlem geri alınamaz!')) {
+                return;
+            }
+            
+            try {
+                await localforage.removeItem(`stream_${videoId}`);
+                alert('✅ Yayın silindi!');
+                
+                // Listeyi yeniden yükle
+                await updateSavedStreamsCount();
+                renderSavedStreams();
+                
+                console.log('🗑️ Yayın silindi:', videoId);
+            } catch (error) {
+                alert('❌ Silme hatası: ' + error.message);
+                console.error('Silme hatası:', error);
+            }
+        }
+        
+        async function updateSavedStreamsCount() {
+            try {
+                const keys = await localforage.keys();
+                const streamCount = keys.filter(k => k.startsWith('stream_')).length;
+                document.getElementById('savedBadge').textContent = streamCount;
+            } catch (error) {
+                console.error('Kayıtlı yayın sayısı güncellenemedi:', error);
+            }
+        }
+        
+        // Sayfa yüklendiğinde kayıtlı yayın sayısını güncelle
+        updateSavedStreamsCount();
+
+        // ===== OTOMATİK KAYIT SİSTEMİ =====
+        
+        function toggleAutoSave() {
+            autoSaveEnabled = document.getElementById('autoSaveToggle').checked;
+            
+            // LocalStorage'a kaydet
+            localStorage.setItem('autoSaveEnabled', autoSaveEnabled.toString());
+            
+            if (autoSaveEnabled) {
+                console.log('🔴 Otomatik kayıt aktif edildi');
+                updateAutoSaveStatus('🟢 Aktif - Her 5 dakikada otomatik kayıt');
+                
+                // Eğer yayın aktifse periyodik kayıt başlat
+                if (liveChatId && currentStreamInfo.videoId) {
+                    startPeriodicAutoSave();
+                }
+            } else {
+                console.log('⚪ Otomatik kayıt devre dışı');
+                updateAutoSaveStatus('⚪ Devre Dışı');
+                
+                // Periyodik kayıt durdur
+                if (autoSaveInterval) {
+                    clearInterval(autoSaveInterval);
+                    autoSaveInterval = null;
+                }
+            }
+        }
+        
+        function startPeriodicAutoSave() {
+            // Mevcut interval'i temizle
+            if (autoSaveInterval) {
+                clearInterval(autoSaveInterval);
+            }
+            
+            // Her 5 dakikada bir kaydet (300000 ms)
+            autoSaveInterval = setInterval(async () => {
+                if (autoSaveEnabled && currentStreamInfo.videoId && messages.length > 0) {
+                    console.log('🔄 Periyodik otomatik kayıt yapılıyor...');
+                    await saveStreamData(true);
+                    
+                    // Son kayıt zamanını göster
+                    const now = new Date();
+                    updateAutoSaveStatus(`🟢 Aktif - Son kayıt: ${now.toLocaleTimeString('tr-TR')}`);
+                }
+            }, 300000); // 5 dakika
+            
+            console.log('⏰ Periyodik otomatik kayıt başlatıldı (5 dakika aralıklarla)');
+        }
+        
+        function updateAutoSaveStatus(status) {
+            const statusElement = document.getElementById('autoSaveStatus');
+            if (statusElement) {
+                statusElement.textContent = status;
+                statusElement.style.color = autoSaveEnabled ? '#4caf50' : '#999';
+            }
+        }
+        
+        // Sayfa yüklendiğinde otomatik kayıt ayarını yükle
+        function loadAutoSaveSettings() {
+            const saved = localStorage.getItem('autoSaveEnabled');
+            if (saved === 'true') {
+                autoSaveEnabled = true;
+                document.getElementById('autoSaveToggle').checked = true;
+                updateAutoSaveStatus('🟢 Aktif - Her 5 dakikada otomatik kayıt');
+            }
+        }
+        
+        // Sayfa yüklendiğinde ayarları yükle
+        loadAutoSaveSettings();
+
+        // ===== ÇOKLU API YÖNETİM SİSTEMİ =====
+        
+        // Varsayılan API'leri yükle
+        function loadDefaultAPIs() {
+            const defaultAPIs = [
+                'AIzaSyCVelCs81kWt52GmEx4J6uWj32orvOv9lQ',
+                'AIzaSyAIPqHUb7l5WFloyeKjQTwH9IE4myIMisk',
+                'AIzaSyBZLjaNX_OAf_foaUkgP01eXszY3L4eOEY',
+                'AIzaSyCsHj_zxKnZbxkHlzHMXRdOw--QMgcj33s',
+                'AIzaSyBgukv2CJL0pIkUIRTgJLoS72OhDjmQMdA',
+                'AIzaSyBcQ-glvLGDCkrkmebqux4ndcGAuU2sLbE',
+                'AIzaSyBAxP7JBXYaBmWfreuk_Fs3GB-aT1l01t8'
+            ];
+            
+            apiKeys = defaultAPIs;
+            currentApiIndex = 0;
+            apiUsageStats = {};
+            
+            // Her API için istatistik başlat
+            apiKeys.forEach((key, index) => {
+                apiUsageStats[key] = {
+                    requests: 0,
+                    errors: 0,
+                    quotaExceeded: false,
+                    status: index === 0 ? 'active' : 'standby'
+                };
+            });
+            
+            saveApiKeys();
+            renderApiKeys();
+            
+            if (apiKeys.length > 0) {
+                apiKey = apiKeys[0];
+                updateCurrentApiStatus();
+            }
+            
+            alert('✅ 7 varsayılan API anahtarı yüklendi!\n\n' +
+                  'API 1 aktif olarak ayarlandı.\n' +
+                  'Quota dolduğunda otomatik olarak sonrakine geçilecek.');
+            
+            console.log('📥 Varsayılan API\'ler yüklendi:', apiKeys.length);
+        }
+        
+        // Yeni API ekle
+        function addApiKey() {
+            const input = document.getElementById('newApiKeyInput');
+            const newKey = input.value.trim();
+            
+            if (!newKey) {
+                alert('❌ Lütfen bir API anahtarı girin!');
+                return;
+            }
+            
+            if (apiKeys.includes(newKey)) {
+                alert('⚠️ Bu API anahtarı zaten listede!');
+                return;
+            }
+            
+            apiKeys.push(newKey);
+            apiUsageStats[newKey] = {
+                requests: 0,
+                errors: 0,
+                quotaExceeded: false,
+                status: 'standby'
+            };
+            
+            // Eğer ilk API ise aktif yap
+            if (apiKeys.length === 1) {
+                currentApiIndex = 0;
+                apiKey = newKey;
+                apiUsageStats[newKey].status = 'active';
+            }
+            
+            saveApiKeys();
+            renderApiKeys();
+            updateCurrentApiStatus();
+            
+            input.value = '';
+            console.log('➕ Yeni API eklendi:', newKey.substring(0, 20) + '...');
+        }
+        
+        // API sil
+        function removeApiKey(index) {
+            const keyToRemove = apiKeys[index];
+            
+            if (apiKeys.length === 1) {
+                alert('⚠️ En az bir API anahtarı gereklidir!');
+                return;
+            }
+            
+            if (!confirm(`Bu API anahtarını silmek istediğinize emin misiniz?\n\n${keyToRemove.substring(0, 20)}...`)) {
+                return;
+            }
+            
+            apiKeys.splice(index, 1);
+            delete apiUsageStats[keyToRemove];
+            
+            // Eğer aktif API siliniyorsa bir sonrakine geç
+            if (index === currentApiIndex) {
+                currentApiIndex = 0;
+                if (apiKeys.length > 0) {
+                    apiKey = apiKeys[0];
+                    apiUsageStats[apiKey].status = 'active';
+                }
+            } else if (index < currentApiIndex) {
+                currentApiIndex--;
+            }
+            
+            saveApiKeys();
+            renderApiKeys();
+            updateCurrentApiStatus();
+            
+            console.log('🗑️ API silindi:', keyToRemove.substring(0, 20) + '...');
+        }
+        
+        // Sonraki API'ye geç
+        function switchToNextApi(reason = 'Manual') {
+            if (apiKeys.length === 0) {
+                alert('❌ Hiç API anahtarı tanımlanmamış!');
+                return false;
+            }
+            
+            // Mevcut API'yi deaktif yap
+            if (apiKeys[currentApiIndex]) {
+                apiUsageStats[apiKeys[currentApiIndex]].status = 'exhausted';
+            }
+            
+            // Kullanılabilir API ara
+            let nextIndex = (currentApiIndex + 1) % apiKeys.length;
+            let attempts = 0;
+            
+            while (attempts < apiKeys.length) {
+                const nextKey = apiKeys[nextIndex];
+                
+                if (!apiUsageStats[nextKey].quotaExceeded) {
+                    // Kullanılabilir API bulundu
+                    currentApiIndex = nextIndex;
+                    apiKey = nextKey;
+                    apiUsageStats[nextKey].status = 'active';
+                    
+                    saveApiKeys();
+                    renderApiKeys();
+                    updateCurrentApiStatus();
+                    
+                    console.log(`🔄 API değiştirildi (${reason}):`, nextKey.substring(0, 20) + '...');
+                    
+                    return true;
+                }
+                
+                nextIndex = (nextIndex + 1) % apiKeys.length;
+                attempts++;
+            }
+            
+            // Tüm API'ler tükendi
+            alert('❌ TÜM API ANAHTARLARI QUOTA AŞTI!\n\n' +
+                  'Lütfen yeni API anahtarı ekleyin veya mevcut API\'lerin quota\'sının yenilenmesini bekleyin.\n\n' +
+                  'YouTube API quota\'sı her gün gece 00:00 PST\'de (Pasifik Saati) sıfırlanır.');
+            
+            return false;
+        }
+        
+        // API listesini render et
+        function renderApiKeys() {
+            const container = document.getElementById('apiKeysList');
+            
+            if (apiKeys.length === 0) {
+                container.innerHTML = `
+                    <div style="padding: 20px; text-align: center; color: #999;">
+                        <p>Henüz API anahtarı eklenmedi</p>
+                        <p style="font-size: 0.9em; margin-top: 10px;">
+                            "📥 Varsayılan API'leri Yükle" butonuna basarak 7 API'yi yükleyebilirsiniz
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = apiKeys.map((key, index) => {
+                const stats = apiUsageStats[key] || { requests: 0, errors: 0, status: 'standby', quotaExceeded: false };
+                let statusIcon = '⏸️';
+                let statusText = 'Beklemede';
+                let statusColor = '#999';
+                let bgColor = '#f5f5f5';
+                
+                if (stats.status === 'active') {
+                    statusIcon = '✅';
+                    statusText = 'Aktif';
+                    statusColor = '#4caf50';
+                    bgColor = '#e8f5e9';
+                } else if (stats.quotaExceeded || stats.status === 'exhausted') {
+                    statusIcon = '❌';
+                    statusText = 'Quota Doldu';
+                    statusColor = '#f44336';
+                    bgColor = '#ffebee';
+                }
+                
+                return `
+                    <div style="display: flex; align-items: center; gap: 10px; padding: 12px; background: ${bgColor}; border-radius: 8px; border-left: 4px solid ${statusColor};">
+                        <span style="font-size: 1.2em;">${statusIcon}</span>
+                        <div style="flex: 1; min-width: 0;">
+                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 4px;">
+                                <strong style="color: ${statusColor};">API ${index + 1}</strong>
+                                <span style="color: #666; font-size: 0.85em;">${statusText}</span>
+                            </div>
+                            <code style="font-size: 0.8em; color: #666; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                                ${key}
+                            </code>
+                            <div style="font-size: 0.75em; color: #999; margin-top: 4px;">
+                                📊 ${stats.requests} istek | ⚠️ ${stats.errors} hata
+                            </div>
+                        </div>
+                        <button onclick="removeApiKey(${index})" 
+                                style="background: #f44336; color: white; border: none; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 0.85em;"
+                                title="API'yi sil">
+                            🗑️
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Aktif API durumunu güncelle
+        function updateCurrentApiStatus() {
+            const statusDiv = document.getElementById('currentApiStatus');
+            
+            if (apiKeys.length === 0) {
+                statusDiv.textContent = 'Henüz API eklenmedi';
+                statusDiv.style.color = '#999';
+                return;
+            }
+            
+            const currentKey = apiKeys[currentApiIndex];
+            const stats = apiUsageStats[currentKey] || { requests: 0, errors: 0 };
+            
+            statusDiv.innerHTML = `
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <span style="color: #4caf50; font-size: 1.2em;">✅</span>
+                    <div>
+                        <div><strong>API ${currentApiIndex + 1}</strong> - ${currentKey.substring(0, 30)}...</div>
+                        <div style="font-size: 0.85em; color: #666; margin-top: 4px;">
+                            📊 ${stats.requests} istek | ⚠️ ${stats.errors} hata | 
+                            💾 ${apiKeys.length} toplam API | ${apiKeys.filter(k => !apiUsageStats[k]?.quotaExceeded).length} kullanılabilir
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        // API'leri kaydet
+        function saveApiKeys() {
+            localStorage.setItem('apiKeys', JSON.stringify(apiKeys));
+            localStorage.setItem('apiUsageStats', JSON.stringify(apiUsageStats));
+            localStorage.setItem('currentApiIndex', currentApiIndex.toString());
+        }
+        
+        // API'leri yükle
+        function loadApiKeys() {
+            try {
+                const savedKeys = localStorage.getItem('apiKeys');
+                const savedStats = localStorage.getItem('apiUsageStats');
+                const savedIndex = localStorage.getItem('currentApiIndex');
+                
+                if (savedKeys) {
+                    apiKeys = JSON.parse(savedKeys);
+                    console.log('📥 API anahtarları yüklendi:', apiKeys.length);
+                }
+                
+                if (savedStats) {
+                    apiUsageStats = JSON.parse(savedStats);
+                }
+                
+                if (savedIndex) {
+                    currentApiIndex = parseInt(savedIndex);
+                }
+                
+                if (apiKeys.length > 0) {
+                    apiKey = apiKeys[currentApiIndex];
+                    renderApiKeys();
+                    updateCurrentApiStatus();
+                } else {
+                    renderApiKeys();
+                }
+            } catch (error) {
+                console.error('API yükleme hatası:', error);
+            }
+        }
+        
+        // Sayfa yüklendiğinde API'leri yükle
+        loadApiKeys();
+
+    </script>
+    
+    <!-- Realtime settings sync (MongoDB + Socket.IO backend) -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" integrity="sha384-Cgun9Dw2u5P9bIG1cWyK1yq7q+7Jr2sOWe7r4ptVroQxWZl0YwQ6p2WtXkGtmO9S" crossorigin="anonymous"></script>
+    <script>
+        // Backend URL'nizi buraya girin (Render/Railway vb.)
+        const BACKEND_URL = window.BACKEND_URL || 'http://localhost:3001';
+
+        async function loadSettingsFromServer() {
+            try {
+                const res = await fetch(`${BACKEND_URL}/settings`);
+                if (!res.ok) return;
+                const s = await res.json();
+                if (Array.isArray(s.apiKeys)) {
+                    apiKeys = s.apiKeys;
+                }
+                if (typeof s.currentApiIndex === 'number') {
+                    currentApiIndex = s.currentApiIndex;
+                }
+                renderApiKeys();
+                updateCurrentApiStatus();
+                saveApiKeys();
+            } catch (e) {
+                console.warn('Ayarlar okunamadı:', e);
+            }
+        }
+
+        // saveApiKeys fonksiyonunu sunucuya da yazacak şekilde sarmala
+        (function wrapSave() {
+            const originalSave = saveApiKeys;
+            window.saveApiKeys = function() {
+                try { originalSave(); } catch(_) {}
+                try {
+                    fetch(`${BACKEND_URL}/settings`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            apiKeys,
+                            currentApiIndex
+                        })
+                    }).catch(() => {});
+                } catch(_) {}
+            }
+        })();
+
+        // Socket.IO ile gerçek zamanlı dinleme
+        try {
+            const socket = io(BACKEND_URL, { transports: ['websocket', 'polling'] });
+            socket.on('connect', () => {
+                // Sunucu ilk bağlandığında mevcut ayarları gönderecek
+            });
+            socket.on('settings:update', (s) => {
+                if (s && (Array.isArray(s.apiKeys) || typeof s.currentApiIndex === 'number')) {
+                    if (Array.isArray(s.apiKeys)) apiKeys = s.apiKeys;
+                    if (typeof s.currentApiIndex === 'number') currentApiIndex = s.currentApiIndex;
+                    renderApiKeys();
+                    updateCurrentApiStatus();
+                    saveApiKeys();
+                }
+            });
+        } catch (e) {
+            console.warn('Realtime bağlantı kurulamadı:', e);
+        }
+
+        // Sayfa açılışında sunucudan ayarları çekmeye çalış
+        loadSettingsFromServer();
+    </script>
+</body>
+</html>
+
